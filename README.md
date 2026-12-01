@@ -1,4 +1,6 @@
-# PandaUI 2.3.2
+# PandaUI 2.3.3
+
+Opravené účtování cen: vážení podle gramů, pokrytí známou cenou, označený odhad ze současného ceníku a žádné automatické doplnění průměru malé oceněné části na celou spotřebu. Rozpis druhů obsahuje opravu historické ceny s náhledem dopadu a vrácením poslední opravy. Zpětné úpravy historie umožňují evidovat dva skutečně užité druhy v jednom záznamu. Grafy uvádějí jednotky a období; výhled je označený jako scénář při stejném tempu. Nové soubory accounting.js a accounting.css patří do offline balíčku. 
 
 Barevně rozlišené karty, sjednocené ikony a ovládání, větší množství s jednotkou g a výrazné rychlé volby. Barevné rozlišení widgetů lze přepnout v Nastavení.
 

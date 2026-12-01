@@ -294,8 +294,8 @@ function renderLifetimeStatistics() {
   const doses = currentDoses(), total = doses.reduce((a, d) => a + d.g, 0), amount = el('div', 'lifetime-main');
   amount.append(el('span', null, 'Celkem spotřebováno'), el('strong', null, fmt(total) + ' g')); box.appendChild(amount);
   const row = el('div', 'lifetime-facts'); row.append(el('span', null, doses.length + ' záznamů'), el('span', null, new Set(doses.map(d => d.time.slice(0, 10))).size + ' dní se záznamem'));
-  if (widgetConfig('lifetime', 'stats').showCosts !== false) row.appendChild(el('span', null, 'Náklady ze záznamů ' + money(doses.reduce((a, d) => a + d.g * (d.price || 0), 0))));
-  box.append(row, el('p', 'widget-note', 'Celá uložená historie. Volba období níže tento součet nemění. Nákupy jsou vedené samostatně.'));
+  if (widgetConfig('lifetime', 'stats').showCosts !== false) row.appendChild(el('span', null, 'Náklady ze záznamů ' + money(doses.reduce((a, d) => a + trackedCost(d), 0))));
+  box.append(row, el('p', 'widget-note', 'Celá uložená historie. Volba období níže tento součet nemění. ' + accountingNote(doses)));
   if (S.profile.showRelative && getProfileWeight()) { const grams = doses.filter(d => d.time.slice(0, 10) === todayK()).reduce((a, d) => a + d.g, 0); box.appendChild(el('p', 'weight-stat-note', 'Dnes: ' + formatRelative(grams / getProfileWeight()) + ' g prášku/kg při aktuální váze ' + fmt(getProfileWeight()) + ' kg.')); }
 }
 function sumDosesBetween(from, until) { return currentDoses().filter(d => d.time.slice(0, 10) >= from && d.time.slice(0, 10) < until); }
@@ -303,8 +303,8 @@ function renderExtraWidgets() {
   const today = new Date(todayK() + 'T12:00'), key = delta => { const d = new Date(today); d.setDate(d.getDate() + delta); return iso(d).slice(0, 10); };
   const nowWeek = sumDosesBetween(key(-7), key(0)), previous = sumDosesBetween(key(-14), key(-7)), sum = a => a.reduce((s, d) => s + d.g, 0), diff = sum(nowWeek) - sum(previous);
   const week = $('widgetWeek'); week.textContent = ''; week.append(el('strong', 'widget-big-number', fmt(sum(nowWeek)) + ' g'), el('p', 'widget-note', 'Posledních 7 celých dní · předchozích 7 dní: ' + fmt(sum(previous)) + ' g'), el('span', 'comparison-pill', diff === 0 ? 'Stejná spotřeba' : (diff > 0 ? '+' : '') + fmt(diff) + ' g oproti předchozímu období'));
-  const days = widgetConfig('spending').days || 7, doses = currentDoses().filter(d => d.time.slice(0, 10) >= key(1 - days)), cost = doses.reduce((a, d) => a + d.g * (d.price || 0), 0), spending = $('widgetSpending');
-  spending.textContent = ''; spending.append(el('strong', 'widget-big-number', money(cost)), el('p', 'widget-note', 'Náklady z dávek za posledních ' + days + ' kalendářních dní.'), el('small', 'widget-note', doses.some(d => !(d.price > 0)) ? 'Část záznamů nemá vyplněnou cenu.' : 'Počítáno z cen uložených při zápisu dávky.'));
+  const days = widgetConfig('spending').days || 7, doses = currentDoses().filter(d => d.time.slice(0, 10) >= key(1 - days)), cost = doses.reduce((a, d) => a + trackedCost(d), 0), spending = $('widgetSpending');
+  spending.textContent = ''; spending.append(el('strong', 'widget-big-number', money(cost)), el('p', 'widget-note', 'Náklady z dávek za posledních ' + days + ' kalendářních dní.'), el('small', 'widget-note', accountingNote(doses)));
   const total = purchaseSummary(), purchases = $('widgetPurchases'); purchases.textContent = ''; purchases.append(el('strong', 'widget-big-number', fmt(total.grams) + ' g'), el('p', 'widget-note', 'Nakoupeno celkem · ' + total.count + ' balení' + (widgetConfig('purchases').showCost ? ' · ' + money(total.cost) : '')));
   const link = el('button', 'inline-link', 'Otevřít Nákup ↗'); link.onclick = () => go('buy'); purchases.append(link, el('p', 'widget-note', 'Samostatná evidence nákupů. Dávky se neodečítají.'));
 }
@@ -502,7 +502,7 @@ function transferWidget(key, destination, follow = true) {
 function sameWeekdayComparison(now = new Date()) {
   const past = new Date(now); past.setDate(past.getDate() - 7);
   const today = iso(now).slice(0, 10), previous = iso(past).slice(0, 10);
-  const summarize = rows => ({ grams: rows.reduce((s, d) => s + d.g, 0), count: rows.length, cost: rows.reduce((s, d) => s + d.g * (d.price || 0), 0), incompletePrice: rows.some(d => !(d.price > 0)) });
+  const summarize = rows => ({ grams: rows.reduce((s, d) => s + d.g, 0), count: rows.length, cost: rows.reduce((s, d) => s + trackedCost(d), 0), incompletePrice: rows.some(d => doseAccounting(d).missing > .000001) });
   const doses = S.doses.filter(d => d.g > 0 && new Date(d.time).getTime() <= now.getTime());
   return { today, previous, now, past, current: summarize(doses.filter(d => d.time.slice(0, 10) === today)), prior: summarize(doses.filter(d => d.time.slice(0, 10) === previous && new Date(d.time).getTime() <= past.getTime())), fullPrior: summarize(doses.filter(d => d.time.slice(0, 10) === previous)) };
 }

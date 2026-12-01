@@ -38,7 +38,7 @@ function seg(id,opts,get,set){const w=$(id);w.textContent="";
 function segs(){
  seg("segD",[[7,"7 dní"],[14,"14 dní"],[30,"Měsíc"],[365,"Rok"]],()=>dr,v=>{dr=v;dataPage()});
  seg("segR",[[7,"7 dní"],[14,"14 dní"],[30,"30 dní"]],()=>range,v=>{range=v;saveWidgetConfig("trend","home","range",v);chart()});
- seg("segM",[["mg","Mitragynin"],["g","Gramy"],["kc","Útrata"]],()=>metric,v=>{metric=v;saveWidgetConfig("trend","home","metric",v);chart()});
+ seg("segM",[["mg","Mitragynin"],["g","Gramy"],["kc","Náklady"]],()=>metric,v=>{metric=v;saveWidgetConfig("trend","home","metric",v);chart()});
  seg("segT",[["auto","Podle systému"],["light","Světlý"],["dark","Tmavý"]],()=>{try{return localStorage.getItem(TK)||"dark"}catch(e){return"dark"}},v=>{applyTheme(v);try{localStorage.setItem(TK,v)}catch(e){}})}
 function applyTheme(v){const r=document.documentElement;if(v==="auto")r.removeAttribute("data-theme");else r.setAttribute("data-theme",v)}
 try{applyTheme(localStorage.getItem(TK)||"dark")}catch(e){}
@@ -90,7 +90,7 @@ function renderLog(){
   tg+=d.g;tm+=mg(d.g,d.pct);
   const c=el("button","cell"),l=el("div");
   l.appendChild(el("div",null,fmt(d.g)+" g · "+d.strain));
-  l.appendChild(el("div","s",d.time.slice(11)+(d.method?" · "+d.method:"")+" · "+fmt(d.pct)+" %"+(d.price>0?" · "+Math.round(d.g*d.price)+" Kč":"")));
+  l.appendChild(el("div","s",d.time.slice(11)+(d.method?" · "+d.method:"")+" · "+fmt(d.pct)+" %"+(doseAccounting(d).known>0?" · "+Math.round(trackedCost(d))+" Kč"+(doseAccounting(d).missing>0?" (část)":""):" · cena chybí")));
   if(d.tags&&d.tags.length)l.appendChild(el("div","s","# "+d.tags.join(", ")));
   if(d.note)l.appendChild(el("div","s",d.note));
   c.append(l,el("div","r",fmt(mg(d.g,d.pct))+" mg"));c.onclick=()=>openDose(d.id);grp.appendChild(c)});
@@ -122,7 +122,7 @@ function commitDose(rec,id){
  if(!rec||!Number.isFinite(rec.pct)||rec.pct<0||rec.pct>100||!Number.isFinite(rec.price)||rec.price<0){toast("Zkontroluj složení a cenu druhu.");return false}
  if(!Number.isFinite(rec.g)||rec.g<=0||!Number.isFinite(new Date(rec.time).getTime())){toast('Zkontroluj množství a čas.');return false}
  if(!id&&S.profile.snapshotWeight&&getProfileWeight()){rec.weightKgAtEntry=getProfileWeight();rec.weightRecordedAt=S.profile.weightUpdatedAt||null;}
- if(id){const original=S.doses.find(d=>d.id===id);if(!original)return false;Object.assign(original,rec)}else S.doses.push({id:uid(),...rec});
+ if(id){const original=S.doses.find(d=>d.id===id);if(!original)return false;if(!rec.components)delete original.components;Object.assign(original,rec)}else S.doses.push({id:uid(),...rec});
  if(!id){originalQuickTime=iso(new Date());quickGrams=0;quickFood='';quickBusy=false;$('quickExact').value='';$('quickExact').hidden=true;$('quickAmount').hidden=false;}save();renderLog();chart();overChk();return true;
 }
 let quickGrams=5,quickFood='Na lačno',quickBusy=false;
@@ -139,7 +139,7 @@ function renderQuick(){
  const rec=quickRecord(),L=limit(),estimate=$('quickEstimate');estimate.classList.remove('warning');let text=quickGrams>0?'Zápis v aktuálním čase'+(rec.price>0?' · '+Math.round(quickGrams*rec.price).toLocaleString('cs-CZ')+' Kč':''):'Vyber množství pomocí −/+ nebo rychlé volby.';
  if(quickGrams>0&&L&&dayG(todayK())+quickGrams>L.g){text+=' · Překročíš denní limit';estimate.classList.add('warning')}
  if(quickGrams>0&&S.set.gapOn&&last&&(now-new Date(last.time))/36e5<S.set.gap){text+=' · Nastavený odstup ještě neuplynul';estimate.classList.add('warning')}estimate.textContent=text;if(quickGrams>0&&S.profile.showRelative&&getProfileWeight())estimate.textContent+=' · '+formatRelative(quickGrams/getProfileWeight())+' g/kg';
- const today=valid.filter(d=>d.time.slice(0,10)===todayK()),strip=$('todayStrip');strip.textContent='';[['Dnes',fmt(today.reduce((a,d)=>a+d.g,0))+' g'],['Záznamy',String(today.length)],['Útrata',Math.round(today.reduce((a,d)=>a+d.g*(d.price||0),0)).toLocaleString('cs-CZ')+' Kč']].forEach(([label,value])=>{const c=el('div');c.append(el('span',null,label),el('strong',null,value));strip.appendChild(c)});
+ const today=valid.filter(d=>d.time.slice(0,10)===todayK()),strip=$('todayStrip');strip.textContent='';[['Dnes',fmt(today.reduce((a,d)=>a+d.g,0))+' g'],['Záznamy',String(today.length)],['Náklady',Math.round(today.reduce((a,d)=>a+trackedCost(d),0)).toLocaleString('cs-CZ')+' Kč']].forEach(([label,value])=>{const c=el('div');c.append(el('span',null,label),el('strong',null,value));strip.appendChild(c)});
  $('recentCard').hidden=false;const recent=$('recentDoses');recent.textContent='';valid.slice(0,isCompactWidget('recent')?Math.min(2,widgetConfig('recent','home').count||3):widgetConfig('recent','home').count||3).forEach(d=>{const row=el('button','recent-row'),left=el('span','recent-left');left.append(el('strong',null,d.strain),el('small',null,new Date(d.time).toLocaleString('cs-CZ',{day:'numeric',month:'numeric',hour:'2-digit',minute:'2-digit'})+(!isCompactWidget('recent')&&widgetConfig('recent','home').showTags!==false&&d.tags?.length?' · '+d.tags.join(', '):'')));row.append(left,el('b',null,fmt(d.g)+' g'));row.onclick=()=>openDose(d.id);recent.appendChild(row)});
 }
 $('quickMinus').onclick=()=>{quickGrams=changeAmount(quickGrams,-widgetConfig('quick','home').step);renderQuick()};$('quickPlus').onclick=()=>{quickGrams=changeAmount(quickGrams,widgetConfig('quick','home').step);renderQuick()};
@@ -256,8 +256,8 @@ function gapCard(){const w=$("gapC");w.textContent="";const t=lastT();if(!S.set.
  r.textContent=left>0?"ještě "+hm(left):"odstup OK";if(left>0)r.style.color="#ff9f0a";row.append(l,r);c.appendChild(row);w.appendChild(c)}
 function costCard(){const w=$("costC");w.textContent="";if(!S.doses.some(d=>d.price>0))return;
  const from=n=>{const C=new Date();C.setDate(C.getDate()-n+1);return iso(C).slice(0,10)},
- sum=f=>S.doses.reduce((a,d)=>a+(d.time.slice(0,10)>=f?d.g*(d.price||0):0),0),cap=el("div","cap"),g=el("div","stats");
- cap.appendChild(el("span",null,"Útrata"));
+ sum=f=>S.doses.reduce((a,d)=>a+(d.time.slice(0,10)>=f?trackedCost(d):0),0),cap=el("div","cap"),g=el("div","stats");
+ cap.appendChild(el("span",null,"Náklady"));
  [["Dnes",1],["7 dní",7],["30 dní",30]].forEach(([l,n])=>{const s=el("div","stat"),b=el("b",null,Math.round(sum(from(n))).toLocaleString("cs-CZ")+" Kč");b.style.fontSize="19px";s.append(b,el("span",null,l));g.appendChild(s)});
  w.append(cap,g)}
 num("gap","gap",0.5,48);
@@ -285,8 +285,8 @@ function tagCard(ds){const w=$("dTag");w.textContent="";const m={};ds.forEach(d=
  if(!e.length){w.appendChild(el("div","empty","Žádné štítky v tomto období."));return}
  e.forEach(([t,v])=>{const r=el("div","cell");r.style.cursor="default";r.append(el("div",null,t),el("div","r",v.n+"× · "+fmt(v.g)+" g"));w.appendChild(r)})}
 function weekCard(){const T0=new Date();T0.setHours(12,0,0,0);const mon=new Date(T0);mon.setDate(T0.getDate()-(T0.getDay()+6)%7);const lm=new Date(mon);lm.setDate(mon.getDate()-7);
- const km=iso(mon).slice(0,10),kl=iso(lm).slice(0,10),w=$("dWeek"),sum=(a,b)=>{const o={g:0,mg:0,kc:0,dy:new Set()};S.doses.forEach(d=>{const k=d.time.slice(0,10);if(k>=a&&k<b){o.g+=d.g;o.mg+=mg(d.g,d.pct);o.kc+=d.g*(d.price||0);o.dy.add(k)}});return o},A=sum(km,"9999"),B=sum(kl,km);w.textContent="";
- [["Gramy",A.g,B.g,v=>fmt(v)+" g"],["Mitragynin",A.mg,B.mg,v=>fmt(v)+" mg"],["Útrata",A.kc,B.kc,v=>Math.round(v).toLocaleString("cs-CZ")+" Kč"],["Dny užití",A.dy.size,B.dy.size,v=>v+" d"]].forEach(([l,x,y,f])=>{
+ const km=iso(mon).slice(0,10),kl=iso(lm).slice(0,10),w=$("dWeek"),sum=(a,b)=>{const o={g:0,mg:0,kc:0,dy:new Set()};S.doses.forEach(d=>{const k=d.time.slice(0,10);if(k>=a&&k<b){o.g+=d.g;o.mg+=mg(d.g,d.pct);o.kc+=trackedCost(d);o.dy.add(k)}});return o},A=sum(km,"9999"),B=sum(kl,km);w.textContent="";
+ [["Gramy",A.g,B.g,v=>fmt(v)+" g"],["Mitragynin",A.mg,B.mg,v=>fmt(v)+" mg"],["Náklady",A.kc,B.kc,v=>Math.round(v).toLocaleString("cs-CZ")+" Kč"],["Dny užití",A.dy.size,B.dy.size,v=>v+" d"]].forEach(([l,x,y,f])=>{
   const r=el("div","cell"),q=el("div"),e=el("div","r"),d=y>0?Math.round((x/y-1)*100):null;
   q.append(el("div",null,l),el("div","s","Minulý týden: "+f(y)));e.textContent=f(x)+(d==null||d===0?"":(d>0?"  ▲ ":"  ▼ ")+Math.abs(d)+" %");e.style.color=d>0?"var(--red)":"var(--acc)";r.style.cursor="default";r.append(q,e);w.appendChild(r)})}
 function levelChart(){const n=Date.now(),hl=S.set.hl,N=145,pts=[];let mx=0;
@@ -328,7 +328,7 @@ function forecastDefaults(){
  const ds=all.filter(d=>d.time.slice(0,10)>=key),first=all.length?all[0].time.slice(0,10):today;
  const utc=k=>Date.parse(k+"T00:00:00Z"),days=Math.max(1,Math.round((utc(today)-utc(first>key?first:key))/864e5)+1);
  const grams=ds.reduce((a,d)=>a+d.g,0),priced=ds.filter(d=>Number.isFinite(d.price)&&d.price>0),knownG=priced.reduce((a,d)=>a+d.g,0);
- const price=knownG?priced.reduce((a,d)=>a+d.g*d.price,0)/knownG:null;
+ const price=knownG?priced.reduce((a,d)=>a+trackedCost(d),0)/knownG:null;
  if(!forecastManual){$("forecastGrams").value=grams?+(grams/days).toFixed(2):"";$("forecastPrice").value=price===null?"":+price.toFixed(2)}
  $("forecastBasis").textContent=forecastManual?"Vlastní scénář. Měň gramy nebo cenu a porovnej náklady. Měsíc počítáme jako 30 dní.":"Průměr za "+days+" kalendářních dní v rámci zvoleného období (včetně dní bez dávky). Cena je vážená podle gramů ze záznamů s vyplněnou cenou. "+(knownG<grams?"U části dávek cena chybí; odhad předpokládá stejnou cenu i pro ně. ":"")+(price===null?"Doplň cenu za gram nebo ji nastav u druhů pro nové záznamy. ":"")+"Měsíc = 30 dní.";
  renderForecast();
@@ -350,18 +350,18 @@ $("forecastReset").onclick=()=>{forecastManual=false;forecastDefaults()};
 
 function dataPage(){
  renderLifetimeStatistics();
- const C=new Date();C.setDate(C.getDate()-dr+1);const f=iso(C).slice(0,10),ds=S.doses.filter(d=>d.time.slice(0,10)>=f).sort((a,b)=>a.time.localeCompare(b.time)),
- tg=ds.reduce((a,d)=>a+d.g,0),tc=ds.reduce((a,d)=>a+d.g*(d.price||0),0);
+ const C=new Date();C.setDate(C.getDate()-dr+1);const f=iso(C).slice(0,10),ds=S.doses.filter(d=>d.time.slice(0,10)>=f&&new Date(d.time)<=new Date()).sort((a,b)=>a.time.localeCompare(b.time)),
+ tg=ds.reduce((a,d)=>a+d.g,0),tc=ds.reduce((a,d)=>a+trackedCost(d),0);
  const T0=new Date();T0.setHours(12,0,0,0);const mon=new Date(T0);mon.setDate(T0.getDate()-(T0.getDay()+6)%7);const lm=new Date(mon);lm.setDate(mon.getDate()-7);
  const k1=iso(lm).slice(0,10),k2=iso(mon).slice(0,10),lw=S.doses.reduce((a,d)=>{const k=d.time.slice(0,10);return a+(k>=k1&&k<k2?d.g:0)},0);
  const gp=[];for(let i=1;i<ds.length;i++){const m=(new Date(ds[i].time)-new Date(ds[i-1].time))/6e4;if(m<=1440)gp.push(m)}
  const cd=$("dCards");cd.textContent="";
- [["Spotřeba",fmt(tg)+" g",fmt(tg/dr)+" g/den","var(--acc)"],["Útrata",Math.round(tc).toLocaleString("cs-CZ")+" Kč",Math.round(tc/dr)+" Kč/den","var(--red)"],["Minulý týden",fmt(lw)+" g","","#ff9f0a"],["Prům. pauza",gp.length?hm(gp.reduce((a,b)=>a+b,0)/gp.length):"–","","#0a84ff"]].forEach(([l,v,sub,c])=>{
+ [["Spotřeba",fmt(tg)+" g",fmt(tg/dr)+" g/den","var(--acc)"],["Náklady",Math.round(tc).toLocaleString("cs-CZ")+" Kč",Math.round(tc/dr)+" Kč/den","var(--red)"],["Minulý týden",fmt(lw)+" g","","#ff9f0a"],["Prům. pauza",gp.length?hm(gp.reduce((a,b)=>a+b,0)/gp.length):"–","","#0a84ff"]].forEach(([l,v,sub,c])=>{
   const e=el("div","stat"),b=el("b",null,v);e.style.textAlign="center";b.style.color=c;e.append(el("span",null,l),b);if(sub)e.appendChild(el("span",null,sub));cd.appendChild(e)});
  forecastDefaults();
  const wk=[0,0,0,0,0,0,0],hr=new Array(24).fill(0);ds.forEach(d=>{const t=new Date(d.time);wk[(t.getDay()+6)%7]+=d.g;hr[t.getHours()]+=d.g});
  bars("dWk",["Po","Út","St","Čt","Pá","So","Ne"],wk);bars("dHr",hr.map((_,i)=>i%3===0?i:""),hr);
- const by={};ds.forEach(d=>{by[d.strain]=(by[d.strain]||0)+d.g});const en=Object.entries(by).sort((a,b)=>b[1]-a[1]),PAL=["#30d158","#ff9f0a","#0a84ff","#bf5af2","#ff453a","#64d2ff","#ffd60a","#ac8e68"],Cc=2*Math.PI*38,lg=$("dLeg");
+ const by={};ds.forEach(d=>doseParts(d).forEach(p=>{by[p.strain]=(by[p.strain]||0)+p.g}));const en=Object.entries(by).sort((a,b)=>b[1]-a[1]),PAL=["#30d158","#ff9f0a","#0a84ff","#bf5af2","#ff453a","#64d2ff","#ffd60a","#ac8e68"],Cc=2*Math.PI*38,lg=$("dLeg");
  let off=0,ring="";lg.textContent="";
  en.forEach(([nm,g],i)=>{const len=g/tg*Cc;ring+='<circle cx="50" cy="50" r="38" fill="none" stroke="'+PAL[i%8]+'" stroke-width="16" stroke-dasharray="'+len+' '+(Cc-len)+'" stroke-dashoffset="'+(-off)+'" transform="rotate(-90 50 50)"/>';off+=len;
   const r=el("div","cell"),l=el("div"),sq=el("span",null,"■ ");r.style.cursor="default";sq.style.color=PAL[i%8];l.append(sq,document.createTextNode(nm));r.append(l,el("div","r",fmt(g)+" g · "+Math.round(g/tg*100)+" %"));lg.appendChild(r)});
@@ -377,7 +377,7 @@ function planPage(){const z=S.set;if(!z.tpOn||!z.tpD)return;
  const wa=[];for(let w=0;w<=wk;w++){const q=arr.slice(w*7,Math.min(days,w*7+7));wa.push(q.reduce((x,y)=>x+y,0)/q.length)}
  let ok=0,str=0,sv=0;arr.forEach((g,i)=>{if(g<=cap(Math.floor(i/7))+1e-9)ok++;if(i<days-1)sv+=Math.max(0,z.tpG-g)});
  for(let i=days-1;i>=0&&arr[i]<=cap(Math.floor(i/7))+1e-9;i--)str++;
- let tc=0,tg=0;S.doses.forEach(d=>{if(d.price>0){tc+=d.g*d.price;tg+=d.g}});const pr=tg?tc/tg:0;
+ let tc=0,tg=0;S.doses.forEach(d=>{if(d.price>0){tc+=trackedCost(d);tg+=d.g}});const pr=tg?tc/tg:0;
  const L=cap(wk),h=$("plH");h.textContent="";
  h.append(el("small",null,"Týden "+(wk+1)+" plánu"),el("b",null,fmt(L)+" g / den"),el("p",null,"Dnes "+fmt(arr[days-1])+" g · průměr tohoto týdne "+fmt(wa[wk])+" g"),
   el("p",null,W<=wk?"Podle plánu je cíl 0 g dosažen.":"Cíl 0 g: týden "+(W+1)+" ("+new Date(st+W*7*D).toLocaleDateString("cs-CZ",{day:"numeric",month:"numeric",year:"numeric"})+"), zbývá "+(W-wk)+" týdnů."));
@@ -415,7 +415,7 @@ function bkCard(){const w=$("bkC");w.textContent="";if(S.doses.length<3)return;c
 function chart(){renderQuick();tolCard();gapCard();bkCard();drawChart();if(widgetSystemReady)renderWidgets()}
 function drawChart(){
  const keys=[];for(let i=range-1;i>=0;i--){const d=new Date();d.setDate(d.getDate()-i);keys.push(iso(d).slice(0,10))}
- const G={},M={},K={};S.doses.forEach(d=>{const k=d.time.slice(0,10);G[k]=(G[k]||0)+d.g;M[k]=(M[k]||0)+mg(d.g,d.pct);K[k]=(K[k]||0)+d.g*(d.price||0)});
+ const G={},M={},K={};S.doses.forEach(d=>{const k=d.time.slice(0,10);G[k]=(G[k]||0)+d.g;M[k]=(M[k]||0)+mg(d.g,d.pct);K[k]=(K[k]||0)+trackedCost(d)});
  const src=metric==="mg"?M:metric==="kc"?K:G,vals=keys.map(k=>src[k]||0),max=Math.max(...vals,(metric==="g"&&limit())?limit().g:0),st=max>0?step(max/4):1,top=st*4;
  const W=340,H=190,pl=34,pb=22,pt=10,pw=W-pl-6,ph=H-pb-pt,bw=pw/range;
  let h='<defs><linearGradient id="bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color:var(--acc)"/><stop offset="1" style="stop-color:var(--acc);stop-opacity:.5"/></linearGradient></defs>';

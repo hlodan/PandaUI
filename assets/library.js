@@ -54,7 +54,7 @@ renderLog = function () {
       cap.append(el('span', null, new Date(key + 'T12:00').toLocaleDateString('cs-CZ')), el('span', null, fmt(sum) + ' g')); group = el('div', 'grp'); box.append(cap, group);
     }
     const button = el('button', 'cell'), left = el('div');
-    left.append(el('div', null, fmt(d.g) + ' g · ' + d.strain), el('div', 's', d.time.slice(11) + (d.method ? ' · ' + d.method : '') + (d.price > 0 ? ' · ' + money(d.g * d.price) : '')));
+    left.append(el('div', null, fmt(d.g) + ' g · ' + d.strain), el('div', 's', d.time.slice(11) + (d.method ? ' · ' + d.method : '') + (d.price > 0 ? ' · ' + money(trackedCost(d)) : '')));
     if (d.tags?.length) left.appendChild(el('div', 's', '# ' + d.tags.join(', ')));
     if (d.note) left.appendChild(el('div', 's', d.note));
     button.append(left, el('div', 'r', fmt(mg(d.g, d.pct)) + ' mg')); button.onclick = () => openDose(d.id); group.appendChild(button);
