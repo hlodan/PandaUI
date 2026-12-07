@@ -112,8 +112,8 @@ $("sDup").onclick=()=>{editS=null;$("sT").textContent="Nový druh";$("sDelW").hi
 $("sSave").onclick=()=>{const name=$("sn").value.trim(),pct=parseFloat($("sp").value),note=$("sx").value.trim(),sup=$("sv").value.trim(),price=parseFloat($("sc").value)||0;
  if(!name||!Number.isFinite(pct)||pct<0||pct>100||!Number.isFinite(price)||price<0){toast("Zadej název, složení od 0 do 100 % a nezápornou cenu.");return}
  if(editS)Object.assign(S.strains.find(x=>x.id===editS),{name,pct,note,sup,price});else S.strains.push({id:uid(),name,pct,note,sup,price});
- save();closeSh();renderStrains()};
-$("sDel").onclick=()=>twice($("sDel"),()=>{S.strains=S.strains.filter(x=>x.id!==editS);save();closeSh();renderStrains();fillSel()});
+ save();closeSh();renderStrains();renderLog();chart();dataPage()};
+$("sDel").onclick=()=>twice($("sDel"),()=>{S.strains=S.strains.filter(x=>x.id!==editS);save();closeSh();renderStrains();fillSel();renderLog();chart();dataPage()});
 
 
 

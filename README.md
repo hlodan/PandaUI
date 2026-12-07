@@ -1,6 +1,8 @@
-# PandaUI 2.3.3
+# PandaUI 2.3.6
 
-Opravené účtování cen: vážení podle gramů, pokrytí známou cenou, označený odhad ze současného ceníku a žádné automatické doplnění průměru malé oceněné části na celou spotřebu. Rozpis druhů obsahuje opravu historické ceny s náhledem dopadu a vrácením poslední opravy. Zpětné úpravy historie umožňují evidovat dva skutečně užité druhy v jednom záznamu. Grafy uvádějí jednotky a období; výhled je označený jako scénář při stejném tempu. Nové soubory accounting.js a accounting.css patří do offline balíčku. 
+Náklady ve widgetech vycházejí ze zapsaných dávek a ceny za gram u jejich konkrétních druhů. Vážený průměr je součet (gramy × cena druhu) dělený součtem gramů; nezapsané druhy se nezapočítávají. Stejná logika platí pro výhled, denní souhrn, celou historii, týdenní porovnání a nákladový graf. Dva druhy v jednom záznamu se ocení samostatně. Změna ceny druhu přepočítá widgety bez přepisování uložených historických cen. Pro nedostupný druh se použije uložená cena, při chybějící ceně se zobrazí neúplnost a výhled se nevymýšlí. V Nastavení lze přepnout na ceny uložené při zápisu. Pevná cena z předchozího místního návrhu je odstraněna.
+
+Dva druhy lze zaznamenat také při vytváření nového záznamu již užité dávky. Tlačítko na přehledu otevře příslušná pole; skutečná množství se ukládají společně jako jeden záznam.
 
 Barevně rozlišené karty, sjednocené ikony a ovládání, větší množství s jednotkou g a výrazné rychlé volby. Barevné rozlišení widgetů lze přepnout v Nastavení.
 

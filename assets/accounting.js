@@ -3,9 +3,11 @@ const precise = n => Number(n).toLocaleString('cs-CZ', { maximumFractionDigits: 
 const accountingMoney = n => precise(n) + ' Kč';
 function doseParts(d) { return Array.isArray(d.components) && d.components.length === 2 ? d.components : [d]; }
 function partAccounting(p) {
-  if (Number.isFinite(p.price) && (p.price > 0 || p.price === 0 && p.priceKnown === true)) return { price: p.price, source: 'snapshot' };
   const matches = S.strains.filter(s => p.strainId ? s.id === p.strainId : sl(s) === p.strain || s.name === p.strain);
-  if (matches.length === 1 && Number.isFinite(matches[0].price) && matches[0].price > 0) return { price: matches[0].price, source: 'catalogue' };
+  const current = matches.length === 1 && Number.isFinite(matches[0].price) && matches[0].price >= 0 ? matches[0].price : null;
+  if(forecastPreferences().priceSource==='types'&&current!=null)return {price:current,source:'catalogue'};
+  if (Number.isFinite(p.price) && (p.price > 0 || p.price === 0 && p.priceKnown === true)) return { price: p.price, source: 'snapshot' };
+  if(current!=null)return {price:current,source:'catalogue'};
   return { price: null, source: 'missing' };
 }
 function doseAccounting(d) {
@@ -21,7 +23,7 @@ function accountingSummary(rows) {
 }
 function accountingNote(rows) {
   const a = accountingSummary(rows);
-  return (a.missing > .000001 ? 'Částečná částka: chybí cena u ' + precise(a.missing) + ' g. ' : 'Cena je známá pro všechny zobrazené gramy. ') + (a.catalogue > 0 ? precise(a.catalogue) + ' g používá současnou cenu druhu jako odhad; původní cena u nich není uložená. ' : '') + 'Nákupy jsou samostatné výdaje a do této částky se nepřičítají.';
+  return (a.missing > .000001 ? 'Částečná částka: chybí cena u ' + precise(a.missing) + ' g. ' : 'Cena je známá pro všechny zobrazené gramy. ') + (forecastPreferences().priceSource==='types'?'Počítáno z gramů zapsaných dávek a cen jejich druhů. '+(a.known-a.catalogue>.000001?precise(a.known-a.catalogue)+' g používá uloženou cenu, protože cena druhu již není dostupná. ':''):(a.catalogue>0?precise(a.catalogue)+' g bez uložené ceny používá současnou cenu druhu. ':''))+'Nákupy jsou samostatné výdaje a do této částky se nepřičítají.';
 }
 function accountingPeriod() {
   const now = new Date(), today = todayK(), from = new Date(now); from.setDate(from.getDate() - dr + 1); const key = iso(from).slice(0, 10);
@@ -31,30 +33,55 @@ function accountingPeriod() {
   return { rows: all.filter(d => d.time.slice(0,10) >= key), days, from: start, until: today };
 }
 let automaticForecast = null;
+function forecastPreferences() {
+  if (!S.set.costForecast || typeof S.set.costForecast !== 'object' || Array.isArray(S.set.costForecast)) S.set.costForecast = {};
+  const c=S.set.costForecast;
+  if(c.pricingSchema!==2){c.priceSource='types';c.pricingSchema=2;delete c.pricePerGram;}
+  c.priceSource=c.priceSource==='history'?'history':'types';
+  c.gramsSource=c.gramsSource==='manual'?'manual':'history';
+  if(!Number.isFinite(c.dailyGrams)||c.dailyGrams<0)c.dailyGrams=null;
+  return c;
+}
+function forecastValues() {
+  const period=accountingPeriod(), a=accountingSummary(period.rows), c=forecastPreferences();
+  return {period,a,c,g:c.gramsSource==='manual'?c.dailyGrams:(a.grams?a.grams/period.days:null),p:a.grams&&a.missing<.000001?a.cost/a.grams:null};
+}
+function forecastBasisText(v) {
+  const {period,a,c,g,p}=v;
+  return (c.gramsSource==='manual'?'Vlastní spotřeba: '+(g==null?'doplň gramy za den':precise(g)+' g/den')+'. ':'Spotřeba: '+precise(a.grams)+' g ÷ '+period.days+' kalendářních dní ('+period.from+' až '+period.until+'), včetně dní bez zápisu. ')+
+    'Cena: '+(c.priceSource==='types'?'gramy každé zapsané dávky × cena jejího druhu':'uložené náklady jednotlivých záznamů')+', celkem '+accountingMoney(a.cost)+' ÷ '+precise(a.grams)+' g = '+(p==null?'cena zatím není známá':accountingMoney(p)+'/g')+'. '+(a.missing>.000001?'U '+precise(a.missing)+' g cena chybí, proto úplný odhad nelze dopočítat. ':'')+
+    'Měsíc = 30 dní, rok = 365 dní. Nastavení se ukládá i po zavření aplikace.';
+}
 forecastDefaults = function () {
-  const period = accountingPeriod(), a = accountingSummary(period.rows);
-  automaticForecast = { g: a.grams / period.days, p: a.grams && a.missing < .000001 ? a.cost / a.grams : null };
-  if (!forecastManual) {
-    $('forecastGrams').value = a.grams ? +automaticForecast.g.toFixed(4) : '';
-    $('forecastPrice').value = automaticForecast.p == null ? '' : +automaticForecast.p.toFixed(4);
-  }
-  $('forecastBasis').textContent = forecastManual ? 'Vlastní scénář: obě hodnoty jsou zadané ručně. Měsíc = 30 dní, rok = 365 dní.' :
-    'Základ: ' + period.days + ' kalendářních dní (' + period.from + ' až ' + period.until + '), včetně dní bez záznamu. Cena = součet nákladů ÷ gramy; dražší malý záznam nemá stejnou váhu jako velký levnější. ' + (a.missing > .000001 ? 'Automatický odhad nelze dopočítat: u ' + precise(a.missing) + ' g chybí cena. Oprav historii nebo zadej vlastní scénář.' : 'Počítá se z přesných hodnot bez předběžného zaokrouhlení.');
+  const v=forecastValues(),{period,c,g,p}=v;automaticForecast={g,p};forecastManual=c.gramsSource==='manual';
+  $('forecastGrams').value=g==null?'':+g.toFixed(4);
+  $('forecastPrice').value=p==null?'':+p.toFixed(4);
+  $('forecastPrice').disabled=true;
+  $('forecastPriceSource').value=c.priceSource;
+  $('forecastSettingsSource').value=c.priceSource;
+  $('forecastSettingsPrice').value=p==null?'':+p.toFixed(4);
+  $('forecastSettingsPrice').disabled=true;
+  $('forecastBasis').textContent=forecastBasisText(v);
   renderPriceAudit(period.rows); renderForecast();
 };
+const forecastInputNumber=n=>n.value.trim()!==''&&Number.isFinite(Number(n.value.replace(',','.')))&&Number(n.value.replace(',','.'))>=0?Number(n.value.replace(',','.')):null;
+$('forecastGrams').oninput=()=>{const c=forecastPreferences();c.gramsSource='manual';c.dailyGrams=forecastInputNumber($('forecastGrams'));save();renderForecast();};
+for(const id of ['forecastPrice','forecastSettingsPrice'])$(id).oninput=null;
+for(const id of ['forecastPriceSource','forecastSettingsSource'])$(id).onchange=()=>{forecastPreferences().priceSource=$(id).value==='history'?'history':'types';save();renderLog();chart();dataPage();};
+$('forecastReset').onclick=()=>{const c=forecastPreferences();c.gramsSource='history';c.dailyGrams=null;save();forecastDefaults();};
+const forecastSetUI=setUI;setUI=function(){forecastSetUI();forecastDefaults();};
 renderForecast = function () {
   $('forecastChartExplanation').textContent='Kumulované náklady v Kč · příštích 30 dní. Osa X: počet dní od dneška, osa Y: celková částka.';
-  const gi = $('forecastGrams'), pi = $('forecastPrice');
-  const g = !forecastManual && automaticForecast ? automaticForecast.g : gi.valueAsNumber;
-  const p = !forecastManual && automaticForecast ? automaticForecast.p : pi.valueAsNumber;
+  const v0=forecastValues(),{g,p,c}=v0;automaticForecast={g,p};forecastManual=c.gramsSource==='manual';
+  $('forecastBasis').textContent=forecastBasisText(v0);
   const h = $('forecastHero'), fin = $('dFin'), chart = $('forecastChart'); h.textContent = ''; fin.textContent = ''; chart.innerHTML = '';
-  if (gi.value === '' || pi.value === '' || !Number.isFinite(g) || !Number.isFinite(p) || g < 0 || p < 0) {
-    h.append(el('small', null, 'Výhled nákladů'), el('b', null, 'Doplň chybějící cenu'), el('p', null, 'Neznámá cena není nula. Zkontroluj níže rozpis druhů nebo vyplň vlastní cenu za gram.')); return;
+  if (!Number.isFinite(g) || !Number.isFinite(p) || g < 0 || p < 0) {
+    h.append(el('small', null, 'Výhled nákladů'), el('b', null, 'Doplň spotřebu a cenu'), el('p', null, 'Neznámá hodnota není nula. Vyplň vlastní spotřebu nebo přidej záznamy a zkontroluj zvolený zdroj ceny.')); return;
   }
   const v = costForecast(g, p), money = n => Math.round(n).toLocaleString('cs-CZ') + ' Kč';
   h.append(el('small', null, forecastManual ? 'Vlastní scénář na 30 dní' : 'Odhad na příštích 30 dní'), el('b', null, '≈ ' + money(v.monthly)), el('p', null, precise(g) + ' g/den × ' + precise(p) + ' Kč/g · ' + precise(v.grams) + ' g za 30 dní'));
   for (const [label, amount] of [['1 den', v.daily], ['7 dní', v.daily * 7], ['365 dní · přepočet stejného tempa', v.yearly]]) {
-    const row = el('div', 'cell'); row.style.cursor = 'default'; row.append(el('span', null, label), el('span', 'r', '≈ ' + money(amount))); fin.appendChild(row);
+    const row = el('div', 'cell'); row.style.cursor = 'default'; row.append(el('span', null, label), el('span', 'r', '≈ ' + accountingMoney(amount))); fin.appendChild(row);
   }
   fin.appendChild(el('p', 'widget-note', 'Jde o přepočet zvoleného období při stejné spotřebě a ceně. Roční částka není skutečně utracená částka.'));
   const max = Math.max(1, v.monthly), x = d => 55 + d / 30 * 270, y = n => 140 - n / max * 115; let svg = '';
@@ -66,7 +93,7 @@ renderForecast = function () {
 function priceGroupKey(p) { return p.strainId ? 'id:' + p.strainId : 'name:' + p.strain; }
 function renderPriceAudit(rows) {
   const box = $('priceAudit'); box.textContent = ''; const a = accountingSummary(rows), groups = new Map();
-  box.append(el('h3', null, 'Odkud se bere cena'), el('p', 'widget-note', precise(a.known) + ' z ' + precise(a.grams) + ' g má známou cenu. ' + (a.known ? 'Vážený průměr oceněné části: ' + accountingMoney(a.cost / a.known) + '/g.' : 'Zatím není z čeho cenu spočítat.')));
+  box.append(el('h3', null, 'Cena podle zapsaných druhů'), el('p', 'widget-note',precise(a.known) + ' z ' + precise(a.grams) + ' g má známou cenu. ' + (a.known ? 'Vážený průměr: ' + accountingMoney(a.cost / a.known) + '/g.' : 'Zatím není z čeho cenu spočítat.')));
   for (const d of rows) for (const p of doseParts(d)) {
     const key = priceGroupKey(p), v = groups.get(key) || { name: p.strain || 'Bez druhu', grams: 0, known: 0, cost: 0, fallback: 0, prices: new Set() }, q = partAccounting(p);
     v.grams += p.g; if (q.price != null) { v.known += p.g; v.cost += p.g * q.price; v.prices.add(q.price); if (q.source === 'catalogue') v.fallback += p.g; } groups.set(key, v);
@@ -75,7 +102,8 @@ function renderPriceAudit(rows) {
     const row = el('div', 'price-source'); row.append(el('strong', null, v.name), el('span', null, precise(v.grams) + ' g · ' + (v.known ? accountingMoney(v.cost / v.known) + '/g · ' + accountingMoney(v.cost) : 'Cena chybí')));
     row.appendChild(el('small', null, (v.grams - v.known > .000001 ? 'Chybí cena u ' + precise(v.grams - v.known) + ' g. ' : '') + (v.fallback ? precise(v.fallback) + ' g oceněno současnou cenou druhu. ' : '') + (v.prices.size > 1 ? 'Historie obsahuje více cen; uveden je vážený průměr.' : v.known && !v.fallback ? 'Cena uložená v historii.' : ''))); box.appendChild(row);
   }
-  const edit = el('button', 'inline-link', 'Opravit cenu v historii'); edit.onclick = openPriceCorrection; box.append(edit, el('p', 'widget-note', 'Změna ceny v Nastavení se týká nových zápisů. Starší uložené ceny se samy nepřepisují.'));
+  const editTypes=el('button','inline-link','Upravit ceny jednotlivých druhů');editTypes.onclick=()=>go('str');box.append(editTypes,el('p','widget-note',accountingNote(rows)));
+  const edit = el('button', 'inline-link', 'Opravit uloženou cenu v historii'); edit.onclick = openPriceCorrection; box.append(edit, el('p', 'widget-note', 'Uložené historické ceny se samy nepřepisují. Použijí se při volbě historických cen nebo pokud už druh není dostupný.'));
   if (S.priceCorrectionUndo) { const undo = el('button', 'inline-link', 'Vrátit poslední opravu cen'); undo.onclick = undoPriceCorrection; box.appendChild(undo); }
 }
 function openPriceCorrection() {
@@ -133,11 +161,11 @@ function syncMixture(d) { d.g = d.components.reduce((a,p) => a+p.g,0); d.price =
 const accountingValidateBackup = validateBackup;
 validateBackup = p => accountingValidateBackup(p) && p.doses.every(d => validComponents(d) && (d.priceKnown == null || typeof d.priceKnown === 'boolean'));
 const accountingCommitDose=commitDose;
-commitDose=function(rec,id){if(rec?.components&&(!id||!validComponents(rec)||new Date(rec.time)>new Date())){toast('Zkontroluj složky historického záznamu.');return false;}return accountingCommitDose(rec,id);};
+commitDose=function(rec,id){if(rec?.components&&(!validComponents(rec)||new Date(rec.time)>new Date())){toast('Zkontroluj druhy, množství a čas již užité dávky.');return false;}return accountingCommitDose(rec,id);};
 const accountingOpenDose = openDose;
 openDose = function(id, pg) {
   accountingOpenDose(id, pg); const d = S.doses.find(d => d.id === id), parts = d && d.components;
-  $('historyMixture').hidden = !d; $('mixtureOn').checked = !!parts; $('g').disabled = false;
+  $('historyMixture').hidden = false; $('mixtureOn').checked = !!parts; $('g').disabled = false;
   const select = $('mixtureStrain'); select.textContent = ''; for (const s of S.strains) { const o = el('option', null, sl(s)); o.value=s.id; select.appendChild(o); }
   if (d) { for (const [selectId,p] of parts ? [['st',parts[0]],['mixtureStrain',parts[1]]] : [['st',d]]) { const sel = $(selectId); if (![...sel.querySelectorAll('option')].some(o=>o.value===(p.strainId||''))) { const o = el('option',null,p.strain); o.value=p.strainId||''; sel.appendChild(o); } sel.value=p.strainId||''; } }
   if (!parts) select.value = S.strains.find(s=>s.id!==$('st').value)?.id || '';
@@ -146,23 +174,29 @@ openDose = function(id, pg) {
 function updateMixtureForm() {
   const active = $('mixtureOn').checked && !$('historyMixture').hidden; $('mixtureFields').hidden = !active; $('g').disabled=active;
   $('g').closest('.sheet-amount').hidden=active; $('calc').hidden=active;
+  $('st').closest('label').querySelector('span').textContent=active?'První druh':'Druh';
   if (active) { const a=Number($('mixtureFirst').value), b=Number($('mixtureSecond').value); $('mixtureTotal').textContent='Zaznamenaný součet: '+precise(a+b)+' g'; if(a>0&&b>0)$('g').value=+(a+b).toFixed(8); }
 }
 $('mixtureOn').onchange = updateMixtureForm; $('mixtureFirst').oninput = updateMixtureForm; $('mixtureSecond').oninput = updateMixtureForm;
+$('recordTwoTypes').onclick=()=>{
+  quickToSheet(); $('mixtureOn').checked=true; $('g').value='';
+  $('mixtureStrain').value=S.strains.find(s=>s.id!==$('st').value)?.id||'';
+  updateMixtureForm(); $('mixtureFirst').focus();
+};
 const accountingSaveDose = $('dSave').onclick;
 $('dSave').onclick = () => {
-  if (!editD) { accountingSaveDose(); return; } if (doseSaving) return;
-  const old = S.doses.find(d => d.id===editD); if(!old)return;
+  if (!editD && !$('mixtureOn').checked) { accountingSaveDose(); return; } if (doseSaving) return;
+  const old = editD ? S.doses.find(d => d.id===editD) : null; if(editD&&!old)return;
   const g=Number($('g').value), dt=$('dt').value;
-  if (!(g>0) || !Number.isFinite(new Date(dt).getTime()) || new Date(dt)>new Date()) { toast('Zkontroluj množství a čas historického záznamu.'); return; }
-  const part = (id, grams, index) => { const previous=old.components?.[index] || (!old.components && index===0 ? old : null), s=S.strains.find(s=>s.id===id); if(previous && (previous.strainId||'')===id)return {strainId:previous.strainId||null,strain:previous.strain,g:grams,price:previous.price||0,pct:previous.pct,priceKnown:previous.priceKnown}; return s ? {strainId:s.id,strain:sl(s),g:grams,price:s.price||0,pct:s.pct} : null; };
+  if (!(g>0) || !Number.isFinite(new Date(dt).getTime()) || new Date(dt)>new Date()) { toast('Zkontroluj množství a čas již užité dávky.'); return; }
+  const part = (id, grams, index) => { const previous=old?.components?.[index] || (old && !old.components && index===0 ? old : null), s=S.strains.find(s=>s.id===id); if(previous && (previous.strainId||'')===id)return {strainId:previous.strainId||null,strain:previous.strain,g:grams,price:previous.price||0,pct:previous.pct,priceKnown:previous.priceKnown}; return s ? {strainId:s.id,strain:sl(s),g:grams,price:s.price||0,pct:s.pct} : null; };
   const rec={time:dt,g,tags:[...curTags],method:$('me').value.trim(),note:$('no').value.trim()};
   if ($('mixtureOn').checked) {
     const first=part($('st').value, Number($('mixtureFirst').value),0), second=part($('mixtureStrain').value,Number($('mixtureSecond').value),1);
     if(!first||!second||!(first.g>0)||!(second.g>0)||priceGroupKey(first)===priceGroupKey(second)){toast('Vyplň dva odlišné druhy a skutečná množství.');return;}
     rec.components=[first,second]; syncMixture(rec); if(!validComponents(rec))return;
   } else { const p=part($('st').value,g,0); if(!p){toast('Vyber druh záznamu.');return;}Object.assign(rec,{strainId:p.strainId,strain:p.strain,price:p.price,pct:p.pct,priceKnown:p.priceKnown}); }
-  doseSaving=true; if(commitDose(rec,editD)){closeSh();toast('Historický záznam uložen.');}else doseSaving=false;
+  doseSaving=true; if(commitDose(rec,editD)){closeSh();toast('Záznam uložen.');}else doseSaving=false;
 };
 function updateAccountingCaptions() {
   const period=accountingPeriod(), rangeText=period.from+' až '+period.until;

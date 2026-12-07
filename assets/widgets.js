@@ -295,6 +295,7 @@ function renderLifetimeStatistics() {
   amount.append(el('span', null, 'Celkem spotřebováno'), el('strong', null, fmt(total) + ' g')); box.appendChild(amount);
   const row = el('div', 'lifetime-facts'); row.append(el('span', null, doses.length + ' záznamů'), el('span', null, new Set(doses.map(d => d.time.slice(0, 10))).size + ' dní se záznamem'));
   if (widgetConfig('lifetime', 'stats').showCosts !== false) row.appendChild(el('span', null, 'Náklady ze záznamů ' + money(doses.reduce((a, d) => a + trackedCost(d), 0))));
+  if(widgetConfig('lifetime','stats').showCosts!==false){const a=accountingSummary(doses);if(a.grams&&a.missing<.000001)row.appendChild(el('span',null,'Průměrná cena '+accountingMoney(a.cost/a.grams)+'/g'));}
   box.append(row, el('p', 'widget-note', 'Celá uložená historie. Volba období níže tento součet nemění. ' + accountingNote(doses)));
   if (S.profile.showRelative && getProfileWeight()) { const grams = doses.filter(d => d.time.slice(0, 10) === todayK()).reduce((a, d) => a + d.g, 0); box.appendChild(el('p', 'weight-stat-note', 'Dnes: ' + formatRelative(grams / getProfileWeight()) + ' g prášku/kg při aktuální váze ' + fmt(getProfileWeight()) + ' kg.')); }
 }
@@ -304,7 +305,7 @@ function renderExtraWidgets() {
   const nowWeek = sumDosesBetween(key(-7), key(0)), previous = sumDosesBetween(key(-14), key(-7)), sum = a => a.reduce((s, d) => s + d.g, 0), diff = sum(nowWeek) - sum(previous);
   const week = $('widgetWeek'); week.textContent = ''; week.append(el('strong', 'widget-big-number', fmt(sum(nowWeek)) + ' g'), el('p', 'widget-note', 'Posledních 7 celých dní · předchozích 7 dní: ' + fmt(sum(previous)) + ' g'), el('span', 'comparison-pill', diff === 0 ? 'Stejná spotřeba' : (diff > 0 ? '+' : '') + fmt(diff) + ' g oproti předchozímu období'));
   const days = widgetConfig('spending').days || 7, doses = currentDoses().filter(d => d.time.slice(0, 10) >= key(1 - days)), cost = doses.reduce((a, d) => a + trackedCost(d), 0), spending = $('widgetSpending');
-  spending.textContent = ''; spending.append(el('strong', 'widget-big-number', money(cost)), el('p', 'widget-note', 'Náklady z dávek za posledních ' + days + ' kalendářních dní.'), el('small', 'widget-note', accountingNote(doses)));
+  const priced=accountingSummary(doses);spending.textContent = ''; spending.append(el('strong', 'widget-big-number', money(cost)), el('p', 'widget-note', 'Náklady z dávek za posledních ' + days + ' kalendářních dní.'),el('p','widget-note',priced.grams&&priced.missing<.000001?'Průměrná cena: '+accountingMoney(priced.cost/priced.grams)+'/g · '+precise(priced.grams)+' g celkem.':'Úplný průměr ceny není dostupný.'), el('small', 'widget-note', accountingNote(doses)));
   const total = purchaseSummary(), purchases = $('widgetPurchases'); purchases.textContent = ''; purchases.append(el('strong', 'widget-big-number', fmt(total.grams) + ' g'), el('p', 'widget-note', 'Nakoupeno celkem · ' + total.count + ' balení' + (widgetConfig('purchases').showCost ? ' · ' + money(total.cost) : '')));
   const link = el('button', 'inline-link', 'Otevřít Nákup ↗'); link.onclick = () => go('buy'); purchases.append(link, el('p', 'widget-note', 'Samostatná evidence nákupů. Dávky se neodečítají.'));
 }
