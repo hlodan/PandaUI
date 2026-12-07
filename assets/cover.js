@@ -1,6 +1,6 @@
 /* Neutral entry screen and existing PIN access. Personal records are unchanged. */
 const COVER_KEY = IS_PREVIEW ? 'pandaui-preview-access-v1' : 'pandaui-access-v1';
-const coverState = { authorized: false, booted: false, busy: false, generation: 0, mode: '', idleAt: Date.now(), hold: null, holdStart: null };
+const coverState = { authorized: false, booted: false, busy: false, generation: 0, mode: '', idleAt: Date.now() };
 function readCoverConfig() {
   let c = {}; try { c = JSON.parse(localStorage.getItem(COVER_KEY) || '{}') || {}; } catch {}
   const valid = /^[a-f0-9]{32}$/.test(c.salt || '') && /^[a-f0-9]{64}$/.test(c.hash || '');
@@ -25,6 +25,7 @@ function lockCover() {
   if (typeof returnLiveEditors === 'function') returnLiveEditors();
   if (document.activeElement?.blur) document.activeElement.blur();
   window.scrollTo(0, 0);
+  if(!document.hidden)openCoverAccess();
 }
 function closeCoverDialog() {
   coverState.generation++; coverState.busy = false;
@@ -38,6 +39,7 @@ function showCoverDialog(mode) {
   coverState.mode = mode; coverState.busy = false;
   $('coverDialog').hidden = false; $('gameShell').inert = true; $('privateApp').inert = true;
   $('coverPinForm').hidden = false;
+  $('coverDialogClose').hidden=!coverState.authorized;
   const setting = mode === 'setup' || mode === 'change';
   $('coverPinRepeatField').hidden = !setting; $('coverPin').value = ''; $('coverPinRepeat').value = ''; $('coverPinError').textContent = '';
   $('coverDialogTitle').textContent = setting ? 'Nastavit přístup' : 'PandaUI';
@@ -91,26 +93,18 @@ async function submitCoverPin(event) {
   finally { coverState.busy = false; $('coverPinSubmit').disabled = false; }
 }
 function initCover() {
-  const panda = $('stackPanda');
-  const cancelHold = () => { clearTimeout(coverState.hold); coverState.hold = null; };
-  panda.onpointerdown = event => { if (event.button > 0) return; event.preventDefault(); cancelHold(); coverState.holdStart = [event.clientX, event.clientY]; coverState.hold = setTimeout(() => { coverState.hold = null; openCoverAccess(); }, 3000); };
-  panda.onpointerup = panda.onpointercancel = panda.onpointerleave = cancelHold;
-  panda.onpointermove = event => { if (coverState.holdStart && Math.hypot(event.clientX - coverState.holdStart[0], event.clientY - coverState.holdStart[1]) > 12) cancelHold(); };
-  panda.oncontextmenu = event => event.preventDefault();
-  panda.onkeydown = event => { if ((event.key === 'Enter' || event.key === ' ') && !event.repeat) { event.preventDefault(); cancelHold(); coverState.hold = setTimeout(openCoverAccess, 3000); } };
-  panda.onkeyup = panda.onblur = cancelHold;
-  $('coverDialogClose').onclick = closeCoverDialog;
+  $('coverDialogClose').onclick = ()=>{if(coverState.authorized)closeCoverDialog();};
   $('coverPinForm').onsubmit = submitCoverPin;
   $('coverQuickHide').onclick = $('coverReturn').onclick = lockCover;
   $('coverChangePin').onclick = () => showCoverDialog('verify-change');
   $('coverIdle').onchange = () => { const c = readCoverConfig(); c.idleSeconds = [15, 60, 300].includes(+$('coverIdle').value) ? +$('coverIdle').value : 60; writeCoverConfig(c); coverState.idleAt = Date.now(); };
-  document.addEventListener('visibilitychange', () => { if (document.hidden) { cancelHold(); lockCover(); } });
+  document.addEventListener('visibilitychange', () => { if (document.hidden) lockCover();else if(!coverState.authorized)openCoverAccess(); });
   window.addEventListener('pagehide', lockCover); window.addEventListener('pageshow', event => { if (event.persisted) lockCover(); });
   for (const name of ['pointerdown', 'keydown', 'input', 'scroll']) document.addEventListener(name, () => { if (isPrivateUnlocked()) coverState.idleAt = Date.now(); }, { passive: true });
   setInterval(checkCoverIdle, 1000);
   document.addEventListener('keydown', event => {
     if ($('coverDialog').hidden) return;
-    if (event.key === 'Escape') { event.preventDefault(); closeCoverDialog(); }
+    if (event.key === 'Escape') { event.preventDefault();if(coverState.authorized)closeCoverDialog(); }
     if (event.key === 'Tab') { const fields = [...$('coverDialog').querySelectorAll('button,input')].filter(n => !n.disabled && n.getClientRects().length); const first = fields[0], last = fields.at(-1); if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last?.focus(); } else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first?.focus(); } }
   });
   lockCover(); prepareCoverOffline(); window.PANDA_READY = true; if ($('startupRecovery')) $('startupRecovery').hidden = true;
