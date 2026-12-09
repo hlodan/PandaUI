@@ -1,19 +1,409 @@
-<!doctype html>
-<html lang="cs" data-preview="true" data-migrate="true">
-<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="theme-color" content="#101114"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="description" content="PandaUI · osobní záznamy a přehledné statistiky"><title>PandaUI 3.0 · test</title><link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="icon-180.png"><link rel="stylesheet" href="assets/app.css?v=3.0.0-review-2"></head>
-<body class="locked">
-<section id="access" class="access"><div class="access-card"><p class="eyebrow">PandaUI <span id="entryVersion">3.0.0</span></p><h1 id="accessTitle">Načítání…</h1><p id="accessHelp">Připravuji tvoje záznamy.</p><form id="accessForm" hidden><label>PIN<input id="accessPin" type="password" inputmode="numeric" pattern="[0-9]*" minlength="4" maxlength="8" autocomplete="off" required></label><label id="accessRepeatLabel" hidden>Zopakuj PIN<input id="accessRepeat" type="password" inputmode="numeric" maxlength="8" autocomplete="off"></label><p id="accessError" class="error" role="status"></p><button id="accessSubmit" class="primary">Odemknout</button></form><p id="startupError" class="error" role="alert" hidden></p><p class="access-foot">Tvoje záznamy zůstávají v tomto zařízení.</p></div></section>
-<div id="privateApp" hidden>
-<header class="appbar"><a class="brand" href="#home" aria-label="PandaUI · přehled"><img src="icon.svg" width="29" height="29" alt=""><span>PandaUI</span><small id="previewBadge" hidden>Náhled</small></a><button id="lockButton" class="icon-button" aria-label="Zamknout aplikaci"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="10" width="14" height="11" rx="3"/><path d="M8 10V7a4 4 0 0 1 8 0v3M12 14v3"/></svg></button></header>
-<main>
-<section id="page-home" class="page"><div class="page-title"><p id="todayDate" class="eyebrow"></p><h1>Tvůj přehled</h1></div><div id="migrationNotice" class="notice" hidden></div><div id="priceWarnings"></div><section class="card daily-card"><div class="card-title"><h2>Dnes v číslech</h2><span id="todayCount" class="badge"></span></div><div class="daily-grid"><div><strong id="todayGrams">0 <small>g</small></strong><span>Zaznamenáno</span></div><div><strong id="todayCost">0 Kč</strong><span>Náklady na záznamy</span></div></div><div id="dailyLimit"></div></section>
-<section class="card entry-card"><div class="card-title"><h2>Zapsat užitou dávku</h2><span id="sinceLast" class="quiet"></span></div><form id="recordForm" novalidate><label class="field-row"><span>Druh</span><select id="recordType" required></select></label><label class="field-row"><span>Čas</span><input id="recordTime" type="datetime-local" required></label><div class="field-row"><span>Souvislost s jídlem</span><div class="segmented meal-segment"><button type="button" data-meal="Nalačno">Nalačno</button><button type="button" data-meal="Po jídle">Po jídle</button></div></div><div class="amount-label">Skutečné množství v gramech</div><div class="stepper"><button id="recordMinus" type="button" aria-label="Upravit zapsané množství o minus 0,5 gramu">−</button><label class="amount"><input id="recordGrams" type="number" min="0.01" step="0.01" inputmode="decimal" placeholder="0" aria-label="Zapsané množství v gramech"><span>g</span></label><button id="recordPlus" type="button" aria-label="Upravit zapsané množství o plus 0,5 gramu">+</button></div><button id="secondTypeButton" type="button" class="text-button">Přidat druhý druh do záznamu</button><div id="secondTypeFields" class="inset" hidden><label class="field-row"><span>Druhý druh</span><select id="recordType2"></select></label><label class="field-row"><span>Jeho množství (g)</span><input id="recordGrams2" type="number" min="0.01" step="0.01" inputmode="decimal" placeholder="0"></label><button id="removeSecondType" class="text-button" type="button">Odebrat druhý druh</button></div><label class="note-label">Poznámka <span class="quiet">· nepovinná</span><input id="recordNote" type="text" placeholder="Poznámka k záznamu" maxlength="2000"></label><p id="recordSummary" class="form-hint">Vyber druh a zapiš skutečné množství.</p><p id="recordError" class="error" role="alert"></p><button id="recordSave" class="primary" type="submit">Uložit záznam</button><button id="newTypeShortcut" type="button" class="text-button">Spravovat druhy a ceny</button></form></section>
-<section class="card"><div class="card-title"><h2>Poslední záznamy</h2><button id="openHistory" class="text-button">Celá historie</button></div><div id="recentRecords"></div></section></section>
-<section id="page-stats" class="page" hidden><div class="page-title"><p class="eyebrow">Jasné součty, jasné období</p><h1>Statistiky</h1></div><div id="statsRange" class="segmented period-segment"><button data-days="7">7 dní</button><button data-days="30">30 dní</button><button data-days="365">Rok</button></div><p id="statsPeriod" class="section-note"></p><section class="card"><div class="stats-grid" id="periodSummary"></div></section><section class="card"><div class="card-title"><h2>Spotřeba v čase</h2><span class="badge blue">g / den</span></div><p class="section-note">Každý sloupec znamená jeden den.</p><div id="usageChart" class="chart-wrap"></div></section><section class="card finance-card"><div class="card-title"><h2>Výhled nákladů</h2><span class="badge orange">Odhad</span></div><div id="forecastSummary"></div><p id="forecastBasis" class="section-note"></p></section><section class="card"><div class="card-title"><h2>Podle druhů</h2><span class="quiet">Cena × gramy</span></div><div id="typeCosts"></div></section><section class="card"><h2>Celá historie</h2><div id="allTimeSummary" class="stats-grid"></div><p class="section-note">Denní průměr zahrnuje i dny bez zápisu od prvního záznamu. Součet výdajů za nákupy je na stránce Nákupy.</p></section></section>
-<section id="page-purchases" class="page" hidden><div class="page-title"><p class="eyebrow">Balení a skutečně zaplacené částky</p><h1>Nákupy</h1></div><section class="card"><div id="purchaseTotals" class="stats-grid"></div><p class="section-note">Samostatná evidence nákupů. Záznamy dávek z ní nic neodečítají.</p></section><section class="card"><div class="card-title"><h2 id="purchaseHeading">Přidat nákup</h2><span class="badge orange">Kč za balení</span></div><form id="purchaseForm"><label class="field-row"><span>Datum</span><input id="purchaseDate" type="date" required></label><label class="field-row"><span>Druh</span><select id="purchaseType"></select></label><div class="two-fields"><label>Velikost balení (g)<input id="purchaseGrams" type="number" min="0.01" step="0.01" inputmode="decimal" placeholder="např. 50"></label><label>Cena jednoho balení (Kč)<input id="purchasePrice" type="number" min="0" step="0.01" inputmode="decimal" placeholder="např. 169"></label></div><label class="field-row"><span>Počet balení</span><input id="purchaseQuantity" type="number" min="1" step="1" inputmode="numeric" value="1"></label><p id="purchasePreview" class="form-hint">Cena je za celé jedno balení.</p><button id="addPurchaseLine" type="button" class="secondary">Přidat položku</button><div id="purchaseCart" class="cart"></div><p id="purchaseError" class="error" role="alert"></p><button id="purchaseSave" class="primary" type="submit">Uložit nákup</button><button id="purchaseCancel" type="button" class="text-button" hidden>Zrušit úpravu</button></form></section><section class="card"><h2>Historie nákupů</h2><div id="purchaseHistory"></div></section></section>
-<section id="page-settings" class="page" hidden><div class="page-title"><p class="eyebrow">Všechno důležité na jednom místě</p><h1>Nastavení</h1></div><section class="card"><h2>Druhy a ceny</h2><p class="section-note">Každý druh má vlastní cenu za 1 gram. Tu používají nákladové přehledy podle skutečně zapsaných množství.</p><button id="openTypes" class="secondary">Otevřít moje druhy</button></section><section class="card"><h2>Osobní přehled</h2><form id="preferencesForm"><label class="field-row"><span>Denní limit používat</span><input id="limitEnabled" type="checkbox" role="switch"></label><label class="field-row"><span>Vlastní limit (g)</span><input id="limitValue" type="number" min="0" step="0.1" inputmode="decimal"></label><label class="field-row"><span>Hmotnost (kg)</span><input id="weightValue" type="number" min="1" max="500" step="0.1" inputmode="decimal" placeholder="nevyplněno"></label><p class="section-note">Hmotnost je součást osobního profilu. Původní záznamy a jejich údaje o hmotnosti zůstávají zachované.</p><label class="field-row"><span>Vzhled</span><select id="themeSelect"><option value="dark">Tmavý</option><option value="light">Světlý</option><option value="system">Podle telefonu</option></select></label><label class="field-row"><span>Zamknout při nečinnosti</span><select id="idleSelect"><option value="60">Po minutě</option><option value="300">Po 5 minutách</option><option value="900">Po 15 minutách</option></select></label><p id="preferencesError" class="error" role="alert"></p><button class="primary" type="submit">Uložit nastavení</button></form></section><section class="card"><h2>Zálohy a obnova</h2><p class="section-note">Podporuje původní Banana Pro i PandaUI 1–3. Před obnovou se uloží bod návratu. Původní soubory v telefonu zůstanou zachované.</p><button id="exportBackup" class="secondary">Stáhnout úplnou zálohu</button><button id="openImport" class="secondary">Načíst jednu nebo více záloh</button><input id="importFiles" type="file" accept="application/json,.json" multiple hidden><button id="restoreLast" class="text-button">Vrátit stav před poslední obnovou</button><p id="storageStatus" class="section-note" role="status"></p></section><footer class="settings-footer"><img src="icon.svg" width="38" height="38" alt=""><strong>PandaUI</strong><span>Verze 3.0.0 · místní návrh</span><span id="offlineStatus">Offline režim se připravuje při otevření online.</span></footer></section>
-<section id="page-history" class="page" hidden><div class="page-title"><button data-go="home" class="text-button">Zpět na přehled</button><h1>Historie záznamů</h1></div><label class="search-label"><input id="historySearch" type="search" placeholder="Hledat druh nebo poznámku" aria-label="Hledat v historii"></label><p id="historyCount" class="section-note"></p><section class="card" id="historyList"></section></section>
-<section id="page-types" class="page" hidden><div class="page-title"><button data-go="settings" class="text-button">Zpět do nastavení</button><h1>Moje druhy</h1></div><p class="section-note">Cena za gram je vždy viditelná. Cenu celého balení lze při úpravě přepočítat.</p><button id="addType" class="primary">Přidat druh</button><section class="card" id="typesList"></section></section>
-</main>
-<nav class="tabbar" aria-label="Hlavní navigace"><button data-go="home" aria-current="page"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11l9-8 9 8M5 10v11h14V10M9 21v-7h6v7"/></svg><span>Přehled</span></button><button data-go="stats"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg><span>Statistiky</span></button><button data-go="purchases"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h2l2 11h10l2-8H7M10 21h.01M17 21h.01"/></svg><span>Nákupy</span></button><button data-go="settings"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/><circle cx="9" cy="6" r="2"/><circle cx="15" cy="12" r="2"/><circle cx="9" cy="18" r="2"/></svg><span>Nastavení</span></button></nav>
-</div><dialog id="dialog"><div class="dialog-header"><h2 id="dialogTitle"></h2><button id="dialogClose" type="button" class="icon-button" aria-label="Zavřít">×</button></div><div id="dialogBody"></div></dialog><div id="toast" class="toast" role="status" hidden></div><script type="module" src="assets/app.mjs?v=3.0.0-review-2"></script></body></html>
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <link rel="icon" href="icon.svg" type="image/svg+xml"><link rel="manifest" href="manifest.webmanifest">
+    <link rel="apple-touch-icon" href="icon-180.png">
+    <title>PandaUI</title>
+    
+    <link rel="stylesheet" href="assets/tailwind.css"><link rel="stylesheet" href="assets/vendor/fontawesome/css/all.min.css">
+
+    <link rel="stylesheet" href="assets/original.css"><link rel="stylesheet" href="assets/compat.css"><link rel="stylesheet" href="assets/access.css">
+</head>
+<body class="bg-[#F2F2F7] text-black dark:bg-[#000000] dark:text-white transition-colors duration-300">
+
+<section id="access" class="panda-access"><div class="panda-access-card"><p class="panda-wordmark">PandaUI <small>3.0.1 · test</small></p><h1 id="accessTitle">Načítání…</h1><p id="accessHelp">Připravuji původní aplikaci.</p><form id="accessForm" hidden><label>PIN<input id="accessPin" type="password" inputmode="numeric" minlength="4" maxlength="8" autocomplete="off" required></label><label id="accessRepeatLabel" hidden>Zopakuj PIN<input id="accessRepeat" type="password" inputmode="numeric" maxlength="8" autocomplete="off"></label><p id="accessError"></p><button id="accessSubmit">Odemknout</button></form></div></section><div id="privateApp" hidden><div id="app" class="max-w-md mx-auto min-h-screen flex flex-col relative" v-cloak>
+
+    <header class="glass-nav sticky top-0 z-50" style="padding-top: max(env(safe-area-inset-top), 10px);">
+        <div class="px-4 py-3 flex justify-between items-center h-12 relative">
+            <div class="flex gap-2 items-center">
+                <div class="text-[10px] font-bold text-[#34C759] bg-[#34C759]/10 dark:bg-[#34C759]/20 px-2 py-1 rounded-md border border-[#34C759]/20 shadow-sm">
+                    v3.0.1
+                </div>
+                <div v-if="currentStreak > 0" class="text-[11px] font-bold text-white bg-orange-500 px-2 py-1 rounded-md shadow-md flex items-center gap-1 animate-pulse">
+                    <i class="fas fa-fire"></i> {{ currentStreak }}
+                </div>
+            </div>
+            
+            <h1 class="text-[17px] font-semibold absolute left-1/2 transform -translate-x-1/2">Banana Pro</h1>
+            
+            <div class="flex items-center gap-1.5 bg-gray-200/80 dark:bg-gray-800/80 px-2.5 py-1 rounded-full border border-gray-300 dark:border-gray-700 shadow-sm">
+                <div class="w-2 h-2 rounded-full bg-orange-500 animate-pulse"></div>
+                <span class="text-xs font-bold font-mono">{{ todayGrams.toFixed(1) }} g</span>
+            </div>
+        </div>
+    </header>
+
+    <main class="flex-grow overflow-y-auto w-full" style="padding-bottom: calc(85px + env(safe-area-inset-bottom));">
+        <div v-show="currentTab === 'dashboard'" class="p-4 space-y-4 tab-content"><div v-if="priceIssues.length" class="bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 p-3 rounded-[20px] shadow-sm"><div v-for="issue in priceIssues" :key="issue.typeId"><h4 class="font-bold text-red-600 text-[13px]">Cena za gram nebo za balení?</h4><p class="text-[12px] text-gray-500 mt-1">{{ issue.name }}: {{ issue.price }} Kč/g. Nákup uvádí {{ issue.packageCost }} Kč za {{ issue.grams }} g = {{ issue.unit.toFixed(2) }} Kč/g.</p><button @click="repairPrice(issue)" class="text-[#007AFF] font-bold text-sm mt-2">Zkontrolovat a opravit</button></div></div>
+            <div v-if="settings.dailyLimit > 0" class="bg-ios-card p-4 border-l-4" :class="todayGrams > settings.dailyLimit ? 'border-red-500' : 'border-[#34C759]'">
+                <div class="flex justify-between items-end mb-2">
+                    <span class="text-[13px] font-bold uppercase" :class="todayGrams > settings.dailyLimit ? 'text-red-500' : 'text-[#34C759]'">Denní limit</span>
+                    <span class="text-[12px] text-gray-500 font-medium">{{ todayGrams.toFixed(1) }}g / {{ settings.dailyLimit }}g</span>
+                </div>
+                <div class="w-full bg-gray-200 dark:bg-gray-800 rounded-full h-2.5 overflow-hidden">
+                    <div class="h-full transition-all duration-500" :class="todayGrams > settings.dailyLimit ? 'bg-red-500' : 'bg-[#34C759]'" :style="{ width: Math.min((todayGrams / settings.dailyLimit) * 100, 100) + '%' }"></div>
+                </div>
+            </div>
+
+            <div class="bg-ios-card p-4 text-center relative overflow-hidden shadow-sm">
+                <p class="text-[12px] font-semibold text-gray-400 uppercase mb-1">Dnes zaznamenáno</p>
+                <div class="text-[42px] font-light text-[#34C759] leading-tight">{{ todayGrams.toFixed(2) }} <span class="text-[20px] text-gray-400 font-medium">g</span></div>
+                <div class="inline-block mt-1 bg-gray-100 dark:bg-gray-800 px-3 py-1 rounded-full text-[11px] font-medium text-gray-500">
+                    <i class="fas fa-magic mr-1 text-[#007AFF]"></i> Poslední zápis: <span class="font-bold text-black dark:text-white">{{ timeSinceLastDoseStr }}</span>
+                </div>
+                <div class="h-32 w-full mt-4"><canvas id="dashChart"></canvas></div>
+            </div>
+
+            <div class="bg-ios-card p-4 shadow-sm">
+                <h3 class="text-[13px] font-bold text-gray-400 uppercase mb-3 flex justify-between items-center">
+                    <span>Zapsat užitou dávku</span>
+                    <span class="text-[10px] font-normal text-[#007AFF] bg-blue-50 dark:bg-blue-900/20 px-2 py-1 rounded-md"><i class="fas fa-stopwatch mr-1"></i>{{ timeSinceLastDoseStr }}</span>
+                </h3>
+                <div v-if="products.length === 0" class="text-center p-4">
+                    <button @click="setTab('purchases')" class="text-[#007AFF] font-bold">Nejdřív přidej druh v Nákupu</button>
+                </div>
+                <div v-else class="space-y-4">
+                    <div class="flex justify-between border-b border-gray-100 dark:border-gray-800 pb-2">
+                        <span class="font-medium">Pytlík</span>
+                        <div class="flex items-center gap-2">
+                            <span v-if="newLog.productId" class="w-3 h-3 rounded-full" :class="getStrainColorByProd(newLog.productId)"></span>
+                            <select v-model="newLog.productId" class="text-[#007AFF] font-bold bg-transparent outline-none text-right max-w-[180px] truncate">
+                                <optgroup v-for="group in groupedCatalog" :key="group.strainName" :label="group.strainName">
+                                    <option v-for="p in group.products" :key="p.id" :value="p.id">{{ p.name }}</option>
+                                </optgroup>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="flex justify-between items-center border-b border-gray-100 dark:border-gray-800 pb-2">
+                        <span class="font-medium">Čas</span>
+                        <input type="datetime-local" v-model="newLog.datetime" class="bg-gray-100 dark:bg-gray-800 text-[#007AFF] font-bold rounded-lg px-2 py-1 outline-none text-right text-sm">
+                    </div>
+                    <div class="flex justify-between items-center border-b border-gray-100 dark:border-gray-800 pb-3 mb-2">
+                        <span class="font-medium">Žaludek</span>
+                        <div class="flex bg-gray-100 dark:bg-gray-800 p-1 rounded-lg">
+                            <button @click="newLog.stomachEmpty = true" :class="newLog.stomachEmpty ? 'bg-white dark:bg-gray-600 shadow text-black dark:text-white' : 'text-gray-400'" class="px-3 py-1.5 rounded-md text-xs font-bold transition-all"><i class="fas fa-bolt text-yellow-500 mr-1"></i> Nalačno</button>
+                            <button @click="newLog.stomachEmpty = false" :class="!newLog.stomachEmpty ? 'bg-white dark:bg-gray-600 shadow text-black dark:text-white' : 'text-gray-400'" class="px-3 py-1.5 rounded-md text-xs font-bold transition-all"><i class="fas fa-hamburger text-orange-400 mr-1"></i> Po jídle</button>
+                        </div>
+                    </div>
+                    <div class="pt-1">
+                        <div class="flex items-center justify-between gap-2 mb-3">
+                            <button @click="adjustDose(-0.5)" class="w-12 h-12 rounded-full bg-gray-100 dark:bg-gray-800 text-[#007AFF] font-bold text-2xl flex items-center justify-center">-</button>
+                            <span class="text-3xl font-bold w-16 text-center">{{ newLog.amount.toFixed(1) }}</span>
+                            <button @click="adjustDose(0.5)" class="w-12 h-12 rounded-full bg-gray-100 dark:bg-gray-800 text-[#007AFF] font-bold text-2xl flex items-center justify-center">+</button>
+                        </div>
+                        <div class="flex gap-2 justify-center mb-3"><input type="number" min="0" step="0.1" inputmode="decimal" v-model.number="newLog.amount" aria-label="Skutečné množství již užité dávky v gramech" placeholder="Skutečné množství (g)" class="w-full bg-gray-100 dark:bg-gray-800 py-1.5 rounded-lg text-sm font-semibold text-center"></div>
+                        <p class="text-center text-[13px] font-bold mb-3 transition-colors duration-300" :class="doseTextColorClass">{{ doseInfoText }}</p>
+                    </div>
+                    <button @click="addLog" :class="doseColorClass" class="w-full text-white font-bold py-4 rounded-xl shadow-md active:scale-95 transition-all text-[15px]"><i class="fas fa-check-circle mr-2"></i> ULOŽIT ZÁZNAM</button>
+                </div>
+            </div>
+
+            <div class="bg-ios-card p-4 shadow-sm" v-if="recentLogs.length > 0">
+                <h3 class="text-[13px] font-bold text-gray-400 uppercase mb-3">Poslední dávky</h3>
+                <div class="space-y-3">
+                    <div v-for="log in recentLogs" :key="log.id" class="flex justify-between items-center border-b border-gray-50 dark:border-gray-800/50 pb-3 last:border-0">
+                        <div>
+                            <p class="font-bold text-[15px]" v-if="!log.isAdjustment">
+                                <span class="w-2.5 h-2.5 inline-block rounded-full mr-1" :class="getStrainColorByProd(log.productId)"></span>
+                                {{ getLogName(log) }} <span class="text-[#34C759] ml-1">{{ log.amount }} g</span>
+                            </p>
+                            <p class="font-bold text-[15px] text-gray-400" v-else>Korekce skladu <span class="text-gray-400 ml-1">{{ log.amount }} g</span></p>
+                            <p class="text-[12px] text-gray-400 mt-0.5 flex items-center gap-2">
+                                <span><i class="far fa-clock mr-1"></i>{{ formatRelativeTime(log.timestamp) }}</span>
+                                <span v-if="log.stomachEmpty !== undefined && !log.isAdjustment" class="bg-gray-100 dark:bg-gray-800 px-1.5 rounded text-[10px]">
+                                    <i :class="log.stomachEmpty ? 'fas fa-bolt text-yellow-500' : 'fas fa-hamburger text-orange-400'"></i>
+                                    {{ log.stomachEmpty ? 'Nalačno' : 'Po jídle' }}
+                                </span>
+                                <span v-if="!log.isAdjustment" class="text-red-400 font-medium">~{{ getLogCost(log) }} Kč</span>
+                            </p>
+                        </div>
+                        <div class="flex gap-4">
+                            <button v-if="!log.isAdjustment" @click="openEditModal(log)" class="text-[#007AFF] text-[18px] active:scale-90"><i class="fas fa-edit"></i></button>
+                            <button @click="deleteLog(log.id)" class="text-red-500 text-[18px] active:scale-90"><i class="fas fa-trash-alt"></i></button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div v-show="currentTab === 'taper'" class="p-4 space-y-4 tab-content">
+            <div class="bg-ios-card p-4 text-center border-2 border-purple-500/50 bg-gradient-to-br from-purple-50 to-white dark:from-purple-900/20 shadow-lg">
+                <h3 class="text-[14px] font-black text-purple-600 dark:text-purple-400 uppercase mb-2">Moje pauza</h3>
+                <div v-if="!settings.tBreakActive">
+                    <div class="flex gap-2">
+                        <select v-model.number="tBreakTempDays" class="w-24 bg-white dark:bg-gray-800 rounded-xl px-3 py-2 text-sm font-bold text-purple-600 border border-purple-200">
+                            <option :value="3">3 dny</option><option :value="7">7 dní</option><option :value="14">14 dní</option><option :value="30">Měsíc</option>
+                        </select>
+                        <button @click="startTBreak" class="flex-1 bg-purple-600 text-white font-bold py-3 rounded-xl active:scale-95 shadow-md">ZAČÍT PAUZU</button>
+                    </div>
+                </div>
+                <div v-else>
+                    <p class="text-[18px] font-black text-purple-600 dark:text-purple-400 mb-1">Moje pauza</p>
+                    <p class="text-[13px] text-gray-500 mb-3">Den {{ tBreakCurrentDay }} z {{ settings.tBreakTarget }}</p>
+                    <div class="w-full bg-gray-200 dark:bg-gray-800 rounded-full h-4 mb-4 overflow-hidden"><div class="h-full bg-purple-600 transition-all duration-1000" :style="{ width: Math.min((tBreakCurrentDay / settings.tBreakTarget) * 100, 100) + '%' }"></div></div>
+                    <button @click="stopTBreak" class="text-[11px] text-gray-400 underline">Ukončit pauzu</button>
+                </div>
+            </div>
+
+            <div class="bg-ios-card p-4">
+                <h3 class="text-[13px] font-bold text-gray-400 uppercase mb-3"><i class="far fa-calendar-alt mr-1"></i> Historie záznamů</h3>
+                <div class="grid grid-cols-7 gap-1.5">
+                    <div v-for="day in taperCalendar" :key="day.date" class="aspect-square rounded-md flex items-center justify-center text-[11px] font-bold text-white shadow-sm" :class="day.color">{{ day.label }}</div>
+                </div>
+            </div>
+        </div>
+
+        <div v-show="currentTab === 'purchases'" class="p-4 space-y-4 tab-content">
+            <div class="grid grid-cols-2 gap-3">
+                <div class="bg-ios-card p-3 text-center rounded-[20px] shadow-sm"><p class="text-[11px] font-bold text-gray-400 uppercase">Nakoupeno celkem</p><p class="text-2xl font-bold text-[#007AFF]">{{ totalBought.toFixed(1) }}g</p></div>
+                <div class="bg-ios-card p-3 text-center rounded-[20px] shadow-sm"><p class="text-[11px] font-bold text-gray-400 uppercase">Utraceno</p><p class="text-2xl font-bold text-red-500">{{ totalSpent.toFixed(0) }} Kč</p></div>
+            </div>
+            <div class="bg-ios-card p-4 shadow-sm">
+                <h3 class="text-[13px] font-bold text-gray-400 uppercase mb-3">Historie nákupů</h3>
+                <div v-if="!purchases.length" class="text-center text-sm text-gray-400 py-4">Přidej druh níže a zapiš nákup. Nákupy se podle dávek neodečítají.</div>
+                <div v-for="p in sortedPurchases" :key="p.id" class="flex justify-between items-center border-b border-gray-100 dark:border-gray-800 py-3 last:border-0">
+                    <div><p class="font-bold text-[15px]">{{ p.productName || getProductName(p.productId) }}</p><p class="text-[12px] text-gray-400">{{ formatRelativeTime(p.timestamp) }} · {{ p.quantity || 1 }}× · {{ p.amount.toFixed(1) }} g celkem</p></div>
+                    <div class="flex items-center gap-3"><b class="text-sm text-red-500">{{ p.price.toFixed(2) }} Kč</b><button @click="deletePurchase(p.id)" class="text-red-500 p-1.5" aria-label="Smazat nákup"><i class="fas fa-trash-alt"></i></button></div>
+                </div>
+            </div>
+            <div class="bg-ios-card p-4 shadow-sm">
+                <h3 class="text-[13px] font-bold text-gray-400 uppercase mb-3">Moje druhy a balení</h3>
+                <div class="bg-gray-50 dark:bg-gray-800/50 p-3 rounded-xl space-y-3">
+                    <input v-model="newProduct.name" placeholder="Název druhu nebo balení" class="w-full p-2.5 bg-white dark:bg-gray-800 rounded-lg border border-gray-200 dark:border-gray-700 font-medium text-sm">
+                    <div class="grid grid-cols-2 gap-2">
+                        <select v-model="newProduct.vendorId" class="p-2.5 bg-white dark:bg-gray-800 rounded-lg border border-gray-200 dark:border-gray-700 text-sm">
+                            <option value="null" disabled>Prodejce...</option><option v-for="v in vendors" :value="v.id">{{ v.name }}</option>
+                        </select>
+                        <select v-model="newProduct.strainId" class="p-2.5 bg-white dark:bg-gray-800 rounded-lg border border-gray-200 dark:border-gray-700 text-sm">
+                            <option value="null" disabled>Barva...</option><option v-for="s in strains" :value="s.id">{{ s.name }}</option>
+                        </select>
+                    </div>
+                    <p class="text-[10px] text-gray-500 leading-tight">Zadej typickou gramáž a cenu pro výpočet poměru:</p>
+                    <div class="grid grid-cols-3 gap-2">
+                        <input type="number" v-model.number="newProduct.amount" placeholder="Vzor g" class="p-2.5 bg-white dark:bg-gray-800 rounded-lg border border-gray-200 dark:border-gray-700 text-sm">
+                        <input type="number" v-model.number="newProduct.price" placeholder="Vzor Kč" class="p-2.5 bg-white dark:bg-gray-800 rounded-lg border border-gray-200 dark:border-gray-700 text-sm">
+                        <input type="number" step="0.1" v-model.number="newProduct.mitraPct" placeholder="% Mitra" class="p-2.5 bg-white dark:bg-gray-800 rounded-lg border border-gray-200 dark:border-gray-700 text-sm font-bold text-[#007AFF]">
+                    </div>
+                    <button @click="addProduct" class="w-full bg-gray-200 dark:bg-gray-700 text-[#007AFF] font-bold py-3 rounded-lg active:scale-95 shadow-sm">ULOŽIT DRUH</button>
+                    
+                    <div class="mt-4 space-y-4 border-t border-gray-200 dark:border-gray-700 pt-3" v-if="groupedCatalog.length > 0">
+                        <div v-for="group in groupedCatalog" :key="group.strainName">
+                            <h4 class="text-[11px] font-bold text-gray-400 uppercase mb-2">{{ group.strainName }}</h4>
+                            <div class="space-y-2">
+                                <div v-for="prod in group.products" :key="prod.id" class="flex justify-between items-center bg-white dark:bg-gray-900 p-2.5 rounded-lg border border-gray-100 dark:border-gray-700">
+                                    <div class="flex flex-col">
+                                        <span class="text-[13px] font-bold">{{ prod.name }} <span class="text-[10px] text-[#007AFF] bg-blue-50 dark:bg-blue-900/30 px-1 rounded ml-1">{{ prod.mitraPct }}%</span></span>
+                                        <span class="text-[11px] text-gray-500 mt-0.5">{{ prod.amount }}g / {{ prod.price }} Kč <b class="text-gray-800 dark:text-gray-300 ml-1">({{(prod.price/prod.amount).toFixed(2)}} Kč/g)</b></span>
+                                    </div>
+                                    <div class="flex gap-2">
+                                        <button @click="openBuyModal(prod.id)" class="bg-[#34C759] text-white px-3 py-1.5 rounded-lg text-xs font-bold active:scale-90 transition-transform"><i class="fas fa-shopping-cart mr-1"></i>Přidat nákup</button>
+                                        <button @click="deleteProduct(prod.id)" class="text-red-500 p-1.5 active:scale-90"><i class="fas fa-trash-alt"></i></button>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div v-show="currentTab === 'stats'" class="p-4 space-y-4 tab-content">
+            <div class="bg-gray-200/80 dark:bg-gray-800/80 p-1 rounded-lg flex text-[11px] font-medium shadow-inner">
+                <button v-for="r in [{v:7, l:'7 Dní'}, {v:14, l:'14 Dní'}, {v:30, l:'Měsíc'}, {v:365, l:'Rok'}]" @click="statsRange = r.v; renderStats()" class="flex-1 py-1.5 rounded-md transition-all" :class="statsRange === r.v ? 'bg-white dark:bg-gray-600 shadow text-black dark:text-white' : 'text-gray-500'">{{ r.l }}</button>
+            </div>
+            
+            <div class="grid grid-cols-2 gap-3">
+                <div class="bg-ios-card p-3 text-center shadow-sm"><p class="text-[11px] font-bold text-gray-400 uppercase leading-none mb-1">Spotřeba</p><p class="text-xl font-bold text-[#34C759]">{{ periodGrams.toFixed(1) }}g</p><p class="text-[10px] text-gray-500">{{ (periodGrams / statsRange).toFixed(1) }}g/den</p></div>
+                <div class="bg-ios-card p-3 text-center shadow-sm"><p class="text-[11px] font-bold text-gray-400 uppercase leading-none mb-1">Útrata</p><p class="text-xl font-bold text-red-500">{{ periodCost.toFixed(0) }} Kč</p><p class="text-[10px] text-gray-500">{{ (periodCost / statsRange).toFixed(0) }} Kč/den</p></div>
+                <div class="bg-ios-card p-3 text-center flex flex-col justify-center shadow-sm"><p class="text-[10px] font-bold text-gray-400 uppercase leading-none mb-1">Minulý týden</p><p class="text-lg font-bold text-orange-500">{{ lastWeekToday.toFixed(1) }}g</p></div>
+                <div class="bg-ios-card p-3 text-center flex flex-col justify-center shadow-sm"><p class="text-[10px] font-bold text-gray-400 uppercase leading-none mb-1">Prům. pauza</p><p class="text-lg font-bold text-[#007AFF]">{{ activePauseStr }}</p></div>
+            </div>
+
+            <div class="bg-ios-card p-4 bg-gradient-to-br from-red-50 to-white dark:from-red-900/10 border border-red-100 dark:border-red-900/30 shadow-sm">
+                <h3 class="text-[11px] font-bold text-red-500 uppercase mb-2">Finanční výhled</h3>
+                <div class="flex justify-between items-center text-sm font-bold">
+                    <span>Měsíc: {{ projectedMonthlyCost.toFixed(0) }} Kč</span>
+                    <span>Rok: {{ projectedYearlyCost.toFixed(0) }} Kč</span>
+                </div>
+            </div>
+
+            <div class="bg-ios-card p-4 shadow-sm"><h3 class="font-bold mb-2 text-sm">Aktivita dny</h3><div class="h-32 w-full"><canvas id="dayOfWeekChart"></canvas></div></div>
+            <div class="bg-ios-card p-4 shadow-sm"><h3 class="font-bold mb-2 text-sm">Rozložení druhů</h3><div class="h-40 w-full relative"><canvas id="strainPieChart"></canvas></div></div>
+            <div class="bg-ios-card p-4 shadow-sm"><h3 class="font-bold mb-2 text-sm">Historie spotřeby</h3><div class="h-40 w-full"><canvas id="historyChart"></canvas></div></div>
+        </div>
+
+        <div v-show="currentTab === 'settings'" class="p-4 space-y-6 tab-content">
+            
+            <div>
+                <h3 class="text-[12px] font-bold text-gray-400 uppercase mb-2 ml-2">Moje tělo a Váha</h3>
+                <div class="bg-ios-card p-4 space-y-3 shadow-sm">
+                    <div class="flex justify-between items-center border-b border-gray-100 dark:border-gray-800 pb-3">
+                        <span class="font-medium">Váha (kg)</span>
+                        <input type="number" v-model.number="settings.userWeight" @change="saveData(); updateMetrics()" class="w-16 bg-gray-100 dark:bg-gray-800 rounded-lg px-2 py-1.5 text-center font-bold text-[#007AFF] outline-none">
+                    </div>
+                    <div class="border-b border-gray-100 dark:border-gray-800 pb-3">
+                        <div class="flex justify-between items-center">
+                            <span class="font-medium">Moje tolerance (1-10)</span>
+                            <input type="number" min="1" max="10" v-model.number="settings.tolerance" @change="saveData(); updateMetrics()" class="w-16 bg-gray-100 dark:bg-gray-800 rounded-lg px-2 py-1.5 text-center font-bold text-[#007AFF] outline-none">
+                        </div>
+                    </div>
+                    <div class="flex justify-between items-center border-b border-gray-100 dark:border-gray-800 pb-3">
+                        <span class="font-medium">Denní limit (g)</span>
+                        <input type="number" v-model.number="settings.dailyLimit" @change="saveData" class="w-16 bg-gray-100 dark:bg-gray-800 rounded-lg px-2 py-1.5 text-center font-bold text-[#007AFF] outline-none">
+                    </div>
+                    <div class="flex justify-between items-center">
+                        <span class="font-medium">Tmavý režim</span>
+                        <label class="relative inline-flex items-center cursor-pointer">
+                            <input type="checkbox" v-model="isDarkMode" class="sr-only peer" @change="toggleDarkMode(true)">
+                            <div class="w-11 h-6 bg-gray-200 rounded-full peer dark:bg-gray-700 peer-checked:bg-[#34C759] after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:after:translate-x-full"></div>
+                        </label>
+                    </div>
+                </div>
+            </div>
+
+            <div>
+                <h3 class="text-[12px] font-bold text-gray-400 uppercase mb-2 ml-2">Katalogové číselníky</h3>
+                <div class="space-y-4 mb-4">
+                    <div class="bg-ios-card p-4 shadow-sm">
+                        <h4 class="text-[12px] font-bold text-gray-400 uppercase mb-3">Prodejci</h4>
+                        <div class="flex gap-2 mb-3">
+                            <input type="text" v-model="newVendorName" placeholder="Nová značka..." class="flex-1 p-3 bg-gray-100 dark:bg-gray-800 rounded-lg outline-none text-sm border border-gray-200 dark:border-gray-700">
+                            <button @click="addVendor" class="bg-[#007AFF] text-white px-5 rounded-lg font-bold text-lg active:scale-95">+</button>
+                        </div>
+                        <div class="space-y-2">
+                            <div v-for="v in vendors" class="text-sm bg-gray-100 dark:bg-gray-800 px-3 py-2 rounded-lg flex justify-between items-center">
+                                <span class="font-medium">{{ v.name }}</span>
+                                <button @click="deleteVendor(v.id)" class="text-red-500 active:scale-90"><i class="fas fa-trash-alt"></i></button>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="bg-ios-card p-4 shadow-sm">
+                        <h4 class="text-[12px] font-bold text-gray-400 uppercase mb-3">Barvy</h4>
+                        <div class="flex gap-2 mb-3">
+                            <input v-model="newStrain.name" placeholder="Nová barva..." class="flex-1 p-3 bg-gray-100 dark:bg-gray-800 rounded-lg outline-none text-sm border border-gray-200 dark:border-gray-700">
+                            <button @click="addStrain" class="bg-[#34C759] text-white px-5 rounded-lg font-bold text-lg active:scale-95">+</button>
+                        </div>
+                        <div class="space-y-2">
+                            <div v-for="s in strains" class="text-sm bg-gray-100 dark:bg-gray-800 px-3 py-2 rounded-lg flex justify-between items-center">
+                                <span class="flex items-center gap-2 font-medium">
+                                    <span class="w-3 h-3 rounded-full shadow-sm" :class="getStrainColorByString(s.name)"></span>{{ s.name }}
+                                </span>
+                                <button @click="deleteStrain(s.id)" class="text-red-500 active:scale-90"><i class="fas fa-trash-alt"></i></button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div>
+                <h3 class="text-[12px] font-bold text-gray-400 uppercase mb-2 ml-2">Export a Správa dat</h3>
+                <div class="bg-ios-card p-4 space-y-3 shadow-sm">
+                    <button @click="exportCSV" class="w-full bg-[#007AFF]/10 text-[#007AFF] font-bold py-3 rounded-xl border border-blue-500/20 active:scale-95"><i class="fas fa-file-csv mr-2"></i> Export do Excelu (.csv)</button>
+                    <button @click="exportData" class="w-full bg-[#34C759] text-white font-bold py-3 rounded-xl active:scale-95 shadow-sm"><i class="fas fa-download mr-2"></i> Záloha Aplikace (.json)</button>
+                    <div class="relative w-full"><input type="file" multiple @change="importData" accept=".json" class="absolute inset-0 w-full h-full opacity-0 cursor-pointer"><button class="w-full bg-gray-200 dark:bg-gray-800 text-[#007AFF] font-bold py-3 rounded-xl pointer-events-none">Nahrát Zálohu</button></div>
+                    <button @click="restoreData" class="w-full bg-gray-200 dark:bg-gray-800 text-[#007AFF] font-bold py-3 rounded-xl">Vrátit stav před obnovou</button><div class="border-t border-gray-100 dark:border-gray-800 pt-3"><button @click="factoryReset" class="w-full bg-red-500/10 text-red-500 font-bold py-3 rounded-xl active:scale-95"><i class="fas fa-skull mr-2"></i> SMAZAT VŠECHNA DATA</button></div>
+                </div>
+            </div>
+            <div class="text-center text-[11px] text-gray-400 pt-4"><img src="icon.svg" width="36" height="36" class="mx-auto mb-2" alt=""><b>PandaUI</b><br>Verze 3.0.1 · původní aplikace · test</div>
+        </div>
+    </main>
+
+    <nav class="glass-tab fixed bottom-0 w-full max-w-md z-50" style="padding-bottom: env(safe-area-inset-bottom);">
+        <div class="flex justify-around items-center h-[65px] text-[10px] font-bold text-gray-400">
+            <button @click="setTab('dashboard')" :class="{'text-[#007AFF]': currentTab==='dashboard'}" class="flex-1 flex flex-col items-center gap-1 active:scale-95 transition-all"><i class="fas fa-home text-[22px]"></i><span>DOMŮ</span></button>
+            <button @click="setTab('purchases')" :class="{'text-[#007AFF]': currentTab==='purchases'}" class="flex-1 flex flex-col items-center gap-1 active:scale-95 transition-all"><i class="fas fa-shopping-cart text-[22px]"></i><span>NÁKUP</span></button>
+            <button v-if="settings.taperActive || settings.tBreakActive" @click="setTab('taper')" :class="{'text-[#007AFF]': currentTab==='taper'}" class="flex-1 flex flex-col items-center gap-1 active:scale-95 transition-all relative">
+                <span v-if="settings.tBreakActive" class="absolute top-0 right-3 w-2 h-2 bg-purple-500 rounded-full animate-pulse"></span>
+                <i class="fas fa-stairs text-[22px]"></i><span>ODVYKÁNÍ</span>
+            </button>
+            <button @click="setTab('stats')" :class="{'text-[#007AFF]': currentTab==='stats'}" class="flex-1 flex flex-col items-center gap-1 active:scale-95 transition-all"><i class="fas fa-chart-pie text-[22px]"></i><span>DATA</span></button>
+            <button @click="setTab('settings')" :class="{'text-[#007AFF]': currentTab==='settings'}" class="flex-1 flex flex-col items-center gap-1 active:scale-95 transition-all"><i class="fas fa-cog text-[22px]"></i><span>NASTAVENÍ</span></button>
+        </div>
+    </nav>
+
+    <div v-if="editingLog" class="fixed inset-0 z-[100] bg-black/60 flex items-center justify-center p-4 backdrop-blur-sm transition-opacity">
+        <div class="bg-white dark:bg-[#1C1C1E] rounded-[24px] p-5 w-full max-w-sm shadow-2xl">
+            <h3 class="font-bold mb-4 text-lg text-center dark:text-white">Upravit dávku</h3>
+            <div class="space-y-4">
+                <div class="flex justify-between items-center border-b border-gray-100 dark:border-gray-800 pb-3">
+                    <span class="font-medium dark:text-white">Pytlík</span>
+                    <select v-model="editingLog.productId" class="text-[#007AFF] font-bold outline-none text-right">
+                        <optgroup v-for="group in groupedCatalog" :key="group.strainName" :label="group.strainName">
+                            <option v-for="p in group.products" :key="p.id" :value="p.id">{{ p.name }}</option>
+                        </optgroup>
+                    </select>
+                </div>
+                <div class="flex justify-between items-center border-b border-gray-100 dark:border-gray-800 pb-3">
+                    <span class="font-medium dark:text-white">Čas</span>
+                    <input type="datetime-local" v-model="editingLog.datetime" class="bg-gray-100 dark:bg-gray-800 text-[#007AFF] font-bold rounded-lg px-2 outline-none text-right">
+                </div>
+                <div class="flex justify-between items-center">
+                    <span class="font-medium dark:text-white">Množství</span>
+                    <div class="flex items-center gap-4">
+                        <button @click="editingLog.amount -= 0.5" class="w-10 h-10 rounded-full bg-gray-100 dark:bg-gray-800 text-[#007AFF] font-bold text-xl">-</button>
+                        <span class="text-xl font-bold w-12 text-center dark:text-white">{{ editingLog.amount.toFixed(1) }}</span>
+                        <button @click="editingLog.amount += 0.5" class="w-10 h-10 rounded-full bg-gray-100 dark:bg-gray-800 text-[#007AFF] font-bold text-xl">+</button>
+                    </div>
+                </div>
+            </div>
+            <div class="flex gap-3 mt-6">
+                <button @click="editingLog = null" class="flex-1 bg-gray-200 dark:bg-gray-800 dark:text-white py-3 rounded-xl font-bold">Zrušit</button>
+                <button @click="saveEditLog" class="flex-1 bg-[#34C759] text-white py-3 rounded-xl font-bold shadow-md">Uložit</button>
+            </div>
+        </div>
+    </div>
+
+    <div v-if="buyingProduct" class="fixed inset-0 z-[100] bg-black/60 flex items-center justify-center p-4 backdrop-blur-sm transition-opacity">
+        <div class="bg-white dark:bg-[#1C1C1E] rounded-[24px] p-5 w-full max-w-sm shadow-2xl border-2 border-[#34C759]">
+            <div class="text-center mb-4">
+                <h3 class="font-bold text-lg dark:text-white">Přidat nákup</h3>
+                <p class="text-sm text-[#007AFF] font-semibold mt-1">{{ buyingProduct.name }}</p>
+            </div>
+            <div class="space-y-4">
+                <div class="bg-gray-50 dark:bg-gray-800 p-3 rounded-xl">
+                    <p class="text-[11px] text-gray-500 mb-4 text-center">Cena se automaticky dopočítá podle tvé šablony, ale <b>můžeš obě pole libovolně přepsat podle aktuální účtenky</b>.</p>
+                    
+                    <div class="flex justify-between items-center mb-3">
+                        <span class="font-bold text-sm dark:text-white">Velikost balení</span>
+                        <div class="relative w-24">
+                            <input type="number" v-model.number="buyAmount" @input="updateBuyPrice" class="w-full bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700 text-[#007AFF] font-bold rounded-lg p-2 outline-none text-right pr-6">
+                            <span class="absolute right-2 top-2 text-gray-400 text-sm">g</span>
+                        </div>
+                    </div>
+                    <div class="flex justify-between items-center mb-3"><span class="font-bold text-sm dark:text-white">Počet balení</span><input type="number" min="1" step="1" v-model.number="buyQuantity" class="w-24 bg-white dark:bg-gray-900 rounded-lg p-2 text-right border border-gray-200 dark:border-gray-700" aria-label="Počet balení"></div>
+                    <div class="flex justify-between items-center">
+                        <span class="font-bold text-sm dark:text-white">Cena jednoho balení</span>
+                        <div class="relative w-24">
+                            <input type="number" v-model.number="buyPrice" class="w-full bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700 text-[#34C759] font-bold rounded-lg p-2 outline-none text-right pr-7">
+                            <span class="absolute right-2 top-2 text-gray-400 text-sm">Kč</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="flex gap-3 mt-6">
+                <button @click="buyingProduct = null" class="flex-1 bg-gray-200 dark:bg-gray-800 dark:text-white py-3 rounded-xl font-bold active:scale-95">Zrušit</button>
+                <button @click="confirmBuy" class="flex-1 bg-[#34C759] text-white py-3 rounded-xl font-bold shadow-md active:scale-95">Uložit nákup</button>
+            </div>
+        </div>
+    </div>
+    <div v-if="importPreview" class="fixed inset-0 z-[120] bg-black/60 flex items-center justify-center p-4 backdrop-blur-sm">
+      <div class="bg-white dark:bg-[#1C1C1E] rounded-[24px] p-5 w-full max-w-sm shadow-2xl max-h-[85vh] overflow-y-auto">
+        <h3 class="font-bold text-lg text-center dark:text-white mb-4">Nahrát zálohu</h3>
+        <p class="text-sm mb-3">{{ importPreview.files.length }} souborů · {{ importPreview.summary }}</p>
+        <label class="flex items-start gap-2 text-sm mb-3"><input type="radio" v-model="importMode" value="merge" class="mt-1">Doplnit historii bez duplicit. Existující záznamy zůstanou.</label>
+        <label class="flex items-start gap-2 text-sm mb-3"><input type="radio" v-model="importMode" value="replace" class="mt-1">Obnovit stav ze zálohy. Před obnovou se uloží bod návratu.</label>
+        <p class="text-xs text-gray-500 mb-4">Přenese záznamy, druhy, nákupy i původní nastavení. Nezobrazené údaje se zachovají v úplném exportu.</p>
+        <p v-if="importError" class="text-sm text-red-500 mb-3">{{ importError }}</p>
+        <div class="flex gap-3"><button @click="importPreview=null" class="flex-1 bg-gray-200 dark:bg-gray-800 dark:text-white py-3 rounded-xl font-bold">Zrušit</button><button @click="applyImport" class="flex-1 bg-[#34C759] text-white py-3 rounded-xl font-bold">Přenést</button></div>
+      </div>
+    </div>
+
+</div>
+
+</div><dialog id="dialog"></dialog><script src="assets/vendor/vue.global.prod.js"></script><script src="assets/vendor/chart.umd.js"></script><script type="module" src="assets/start.mjs"></script>
+</body>
+</html>
