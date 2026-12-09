@@ -1,6 +1,6 @@
 {
-  "version": "3.0.2",
-  "shell": "3.0.2-original-history-1",
+  "version": "3.0.3",
+  "shell": "3.0.3-original-entry-1",
   "base": "original-1.7.2",
   "name": "PandaUI"
 }

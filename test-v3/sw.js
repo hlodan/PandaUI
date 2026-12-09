@@ -1,4 +1,4 @@
-const PREFIX='pandaui-original-shell-',CACHE=PREFIX+'3.0.2-review-1';
+const PREFIX='pandaui-original-shell-',CACHE=PREFIX+'3.0.3-review-1';
 const FILES=['./','./index.html','./manifest.webmanifest','./version.json','./icon.svg','./icon-180.png','./icon-192.png','./icon-512.png','./assets/tailwind.css','./assets/original.css','./assets/compat.css','./assets/access.css','./assets/start.mjs','./assets/app.mjs','./assets/history.mjs','./assets/original-options.mjs','./assets/backup-adapter.mjs','./assets/backup-model.mjs','./assets/auth.mjs','./assets/vendor/vue.global.prod.js','./assets/vendor/chart.umd.js','./assets/vendor/fontawesome/css/all.min.css','./assets/vendor/fontawesome/webfonts/fa-solid-900.woff2','./assets/vendor/fontawesome/webfonts/fa-regular-400.woff2'];
 self.addEventListener('install',e=>e.waitUntil(caches.open(CACHE).then(async c=>{await c.addAll(FILES);await self.skipWaiting();})));
 self.addEventListener('activate',e=>e.waitUntil((async()=>{for(const key of await caches.keys())if(key.startsWith(PREFIX)&&key!==CACHE)await caches.delete(key);await self.clients.claim();})()));

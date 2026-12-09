@@ -15,20 +15,20 @@
 </head>
 <body class="bg-[#F2F2F7] text-black dark:bg-[#000000] dark:text-white transition-colors duration-300">
 
-<section id="access" class="panda-access"><div class="panda-access-card"><p class="panda-wordmark">PandaUI <small>3.0.2 · test</small></p><h1 id="accessTitle">Načítání…</h1><p id="accessHelp">Připravuji původní aplikaci.</p><form id="accessForm" hidden><label>PIN<input id="accessPin" type="password" inputmode="numeric" minlength="4" maxlength="8" autocomplete="off" required></label><label id="accessRepeatLabel" hidden>Zopakuj PIN<input id="accessRepeat" type="password" inputmode="numeric" maxlength="8" autocomplete="off"></label><p id="accessError"></p><button id="accessSubmit">Odemknout</button></form></div></section><div id="privateApp" hidden><div id="app" class="max-w-md mx-auto min-h-screen flex flex-col relative" v-cloak>
+<section id="access" class="panda-access"><div class="panda-access-card"><p class="panda-wordmark">PandaUI <small>3.0.3 · test</small></p><h1 id="accessTitle">Načítání…</h1><p id="accessHelp">Připravuji původní aplikaci.</p><form id="accessForm" hidden><label>PIN<input id="accessPin" type="password" inputmode="numeric" minlength="4" maxlength="8" autocomplete="off" required></label><label id="accessRepeatLabel" hidden>Zopakuj PIN<input id="accessRepeat" type="password" inputmode="numeric" maxlength="8" autocomplete="off"></label><p id="accessError"></p><button id="accessSubmit">Odemknout</button></form></div></section><div id="privateApp" hidden><div id="app" class="max-w-md mx-auto min-h-screen flex flex-col relative" v-cloak>
 
     <header class="glass-nav sticky top-0 z-50" style="padding-top: max(env(safe-area-inset-top), 10px);">
         <div class="px-4 py-3 flex justify-between items-center h-12 relative">
             <div class="flex gap-2 items-center">
                 <div class="text-[10px] font-bold text-[#34C759] bg-[#34C759]/10 dark:bg-[#34C759]/20 px-2 py-1 rounded-md border border-[#34C759]/20 shadow-sm">
-                    v3.0.2
+                    v3.0.3
                 </div>
                 <div v-if="currentStreak > 0" class="text-[11px] font-bold text-white bg-orange-500 px-2 py-1 rounded-md shadow-md flex items-center gap-1 animate-pulse">
                     <i class="fas fa-fire"></i> {{ currentStreak }}
                 </div>
             </div>
             
-            <h1 class="text-[17px] font-semibold absolute left-1/2 transform -translate-x-1/2">Banana Pro</h1>
+            <h1 class="text-[17px] font-semibold absolute left-1/2 transform -translate-x-1/2"><span class="inline-flex items-center gap-1.5"><img src="icon.svg" width="24" height="24" alt="">PandaUI</span></h1>
             
             <div class="flex items-center gap-1.5 bg-gray-200/80 dark:bg-gray-800/80 px-2.5 py-1 rounded-full border border-gray-300 dark:border-gray-700 shadow-sm">
                 <div class="w-2 h-2 rounded-full bg-orange-500 animate-pulse"></div>
@@ -85,20 +85,20 @@
                     <div class="flex justify-between items-center border-b border-gray-100 dark:border-gray-800 pb-3 mb-2">
                         <span class="font-medium">Žaludek</span>
                         <div class="flex bg-gray-100 dark:bg-gray-800 p-1 rounded-lg">
-                            <button @click="newLog.stomachEmpty = true" :class="newLog.stomachEmpty ? 'bg-white dark:bg-gray-600 shadow text-black dark:text-white' : 'text-gray-400'" class="px-3 py-1.5 rounded-md text-xs font-bold transition-all"><i class="fas fa-bolt text-yellow-500 mr-1"></i> Nalačno</button>
-                            <button @click="newLog.stomachEmpty = false" :class="!newLog.stomachEmpty ? 'bg-white dark:bg-gray-600 shadow text-black dark:text-white' : 'text-gray-400'" class="px-3 py-1.5 rounded-md text-xs font-bold transition-all"><i class="fas fa-hamburger text-orange-400 mr-1"></i> Po jídle</button>
+                            <button @click="newLog.stomachEmpty = true" :class="newLog.stomachEmpty === true ? 'bg-white dark:bg-gray-600 shadow text-black dark:text-white' : 'text-gray-400'" class="px-3 py-1.5 rounded-md text-xs font-bold transition-all"><i class="fas fa-bolt text-yellow-500 mr-1"></i> Nalačno</button>
+                            <button @click="newLog.stomachEmpty = false" :class="newLog.stomachEmpty === false ? 'bg-white dark:bg-gray-600 shadow text-black dark:text-white' : 'text-gray-400'" class="px-3 py-1.5 rounded-md text-xs font-bold transition-all"><i class="fas fa-hamburger text-orange-400 mr-1"></i> Po jídle</button>
                         </div>
                     </div>
                     <div class="pt-1">
                         <div class="flex items-center justify-between gap-2 mb-3">
                             <button @click="adjustDose(-0.5)" class="w-12 h-12 rounded-full bg-gray-100 dark:bg-gray-800 text-[#007AFF] font-bold text-2xl flex items-center justify-center">-</button>
-                            <span class="text-3xl font-bold w-16 text-center">{{ newLog.amount.toFixed(1) }}</span>
+                            <label class="text-center"><input type="number" min="0" step="0.1" inputmode="decimal" v-model.number="newLog.amount" aria-label="Skutečné množství již užité dávky v gramech" class="recorded-amount text-3xl font-bold w-20 text-center bg-transparent border-0 outline-none"><span class="block text-[10px] text-gray-400">gramů · již užito</span></label>
                             <button @click="adjustDose(0.5)" class="w-12 h-12 rounded-full bg-gray-100 dark:bg-gray-800 text-[#007AFF] font-bold text-2xl flex items-center justify-center">+</button>
                         </div>
-                        <div class="flex gap-2 justify-center mb-3"><input type="number" min="0" step="0.1" inputmode="decimal" v-model.number="newLog.amount" aria-label="Skutečné množství již užité dávky v gramech" placeholder="Skutečné množství (g)" class="w-full bg-gray-100 dark:bg-gray-800 py-1.5 rounded-lg text-sm font-semibold text-center"></div>
+                        <div v-if="entryShortcuts.length" class="flex gap-2 justify-center mb-3" aria-label="Množství z dřívějších záznamů"><button v-for="amount in entryShortcuts" :key="amount" @click="setExactDose(amount)" class="flex-1 bg-gray-100 dark:bg-gray-800 py-1.5 rounded-lg text-sm font-semibold">{{ amount }} g</button></div>
                         <p class="text-center text-[13px] font-bold mb-3 transition-colors duration-300" :class="doseTextColorClass">{{ doseInfoText }}</p>
                     </div>
-                    <button @click="addLog" :class="doseColorClass" class="w-full text-white font-bold py-4 rounded-xl shadow-md active:scale-95 transition-all text-[15px]"><i class="fas fa-check-circle mr-2"></i> ULOŽIT ZÁZNAM</button>
+                    <button @click="addLog" :class="doseColorClass" class="w-full text-white font-bold py-4 rounded-xl shadow-md active:scale-95 transition-all text-[15px]"><i class="fas fa-check-circle mr-2"></i> ZAPSAT UŽITOU DÁVKU</button>
                 </div>
             </div>
 
@@ -309,7 +309,7 @@
                     <button @click="restoreData" class="w-full bg-gray-200 dark:bg-gray-800 text-[#007AFF] font-bold py-3 rounded-xl">Vrátit stav před obnovou</button><div class="border-t border-gray-100 dark:border-gray-800 pt-3"><button @click="factoryReset" class="w-full bg-red-500/10 text-red-500 font-bold py-3 rounded-xl active:scale-95"><i class="fas fa-skull mr-2"></i> SMAZAT VŠECHNA DATA</button></div>
                 </div>
             </div>
-            <div class="text-center text-[11px] text-gray-400 pt-4"><img src="icon.svg" width="36" height="36" class="mx-auto mb-2" alt=""><b>PandaUI</b><br>Verze 3.0.2 · původní aplikace · test</div>
+            <div class="text-center text-[11px] text-gray-400 pt-4"><img src="icon.svg" width="36" height="36" class="mx-auto mb-2" alt=""><b>PandaUI</b><br>Verze 3.0.3 · původní aplikace · test</div>
         </div>
     </main>
 

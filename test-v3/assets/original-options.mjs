@@ -190,10 +190,10 @@
             exportCSV() {
                 this.vibrate(); let csv = "Datum,Cas,Produkt,Mnozstvi(g),Nalacno\n";
                 this.logs.filter(l => !l.isAdjustment).forEach(l => { let d = new Date(l.timestamp); csv += `${d.toLocaleDateString('cs-CZ')},${d.toLocaleTimeString('cs-CZ')},"${this.getProductName(l.productId)}",${l.amount},${l.stomachEmpty ? 'Ano' : 'Ne'}\n`; });
-                const dlNode = document.createElement('a'); dlNode.href = "data:text/csv;charset=utf-8,\uFEFF" + encodeURIComponent(csv); dlNode.download = "BananaPro_Export.csv"; dlNode.click();
+                const dlNode = document.createElement('a'); dlNode.href = "data:text/csv;charset=utf-8,\uFEFF" + encodeURIComponent(csv); dlNode.download = "PandaUI_Export.csv"; dlNode.click();
             },
             factoryReset() { if(prompt("Napiš SMAZAT") === "SMAZAT") { localStorage.removeItem('banana_v7'); localStorage.removeItem('banana_v6'); location.reload(); } },
-            exportData() { const dlNode = document.createElement('a'); dlNode.href = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify({strains: this.strains, vendors: this.vendors, products: this.products, purchases: this.purchases, logs: this.logs, settings: this.settings})); dlNode.download = "BananaPro_Zaloha.json"; dlNode.click(); },
+            exportData() { const dlNode = document.createElement('a'); dlNode.href = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify({strains: this.strains, vendors: this.vendors, products: this.products, purchases: this.purchases, logs: this.logs, settings: this.settings})); dlNode.download = "PandaUI_Zaloha.json"; dlNode.click(); },
             importData(e) { const file = e.target.files[0]; if(!file) return; const reader = new FileReader(); reader.onload = ev => { try { const d = JSON.parse(ev.target.result); if(d.logs) { Object.assign(this, d); this.saveData(); location.reload(); } } catch { alert("Chyba."); } }; reader.readAsText(file); },
             getProductName(id) { return this.products.find(x => x.id === id)?.name || 'Smazaný'; },
             getStrainColorByString(name) {

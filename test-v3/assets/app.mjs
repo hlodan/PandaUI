@@ -6,12 +6,14 @@ const DATA_KEY='pandaui-original-test-v1',BACKUP_KEY=DATA_KEY+'-restore',THEME_K
 const options=originalOptions,originalData=options.data;
 options.data=function(){return {...originalData(),charts:Vue.markRaw({}),newLog:{productId:null,amount:0,datetime:new Date(Date.now()-new Date().getTimezoneOffset()*60000).toISOString().slice(0,16),stomachEmpty:undefined},buyQuantity:1,preserved:null,importPreview:null,importMode:'merge',importError:'',savingLog:false,priceIssues:[],loadMessage:'',historyOpen:false,historyMonth:historyMonthKey(),historyDay:null};};
 options.computed.totalBought=function(){return this.purchases.reduce((s,p)=>s+p.amount,0);};
+options.computed.entryShortcuts=function(){const amounts=new Map();for(const log of this.logs){const amount=Number(log.amount);if(log.isAdjustment||!Number.isFinite(amount)||amount<=0||new Date(log.timestamp)>new Date())continue;const previous=amounts.get(amount)||{amount,count:0,time:0};previous.count++;previous.time=Math.max(previous.time,new Date(log.timestamp).getTime()||0);amounts.set(amount,previous);}return [...amounts.values()].sort((a,b)=>b.count-a.count||b.time-a.time).slice(0,4).map(v=>v.amount);};
 options.computed.historyCalendarDays=function(){return historyCalendar(this.logs,this.historyMonth);};
 options.computed.historyDayRecords=function(){return this.historyDay?recordsOnDay(this.logs,this.historyDay):[];};
 options.computed.historyDayGrams=function(){return this.historyDayRecords.reduce((s,l)=>s+l.amount,0);};
 options.computed.historyDayCost=function(){return this.historyDayRecords.reduce((s,l)=>s+Number(this.getLogCost(l)),0);};
 options.computed.historyDayLabel=function(){return this.historyDay?new Date(this.historyDay+'T12:00').toLocaleDateString('cs-CZ',{weekday:'long',day:'numeric',month:'long',year:'numeric'}):'';};
 const methods=options.methods;
+methods.adjustDose=function(step){const value=Number(this.newLog.amount);this.vibrate();this.newLog.amount=Math.max(0,Math.round(((Number.isFinite(value)?value:0)+step)*10)/10);};
 methods.openHistory=function(){this.historyMonth=historyMonthKey();this.historyDay=historyDateKey(new Date());this.historyOpen=true;this.$nextTick(()=>this.$refs.historyClose?.focus());};
 methods.changeHistoryMonth=function(step){this.historyMonth=shiftHistoryMonth(this.historyMonth,step);this.historyDay=null;};
 methods.getLogName=function(log){return log.components?log.components.map(p=>p.strain).join(' + '):this.getProductName(log.productId);};
