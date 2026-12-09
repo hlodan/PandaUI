@@ -15,13 +15,13 @@
 </head>
 <body class="bg-[#F2F2F7] text-black dark:bg-[#000000] dark:text-white transition-colors duration-300">
 
-<section id="access" class="panda-access"><div class="panda-access-card"><p class="panda-wordmark">PandaUI <small>3.0.1 · test</small></p><h1 id="accessTitle">Načítání…</h1><p id="accessHelp">Připravuji původní aplikaci.</p><form id="accessForm" hidden><label>PIN<input id="accessPin" type="password" inputmode="numeric" minlength="4" maxlength="8" autocomplete="off" required></label><label id="accessRepeatLabel" hidden>Zopakuj PIN<input id="accessRepeat" type="password" inputmode="numeric" maxlength="8" autocomplete="off"></label><p id="accessError"></p><button id="accessSubmit">Odemknout</button></form></div></section><div id="privateApp" hidden><div id="app" class="max-w-md mx-auto min-h-screen flex flex-col relative" v-cloak>
+<section id="access" class="panda-access"><div class="panda-access-card"><p class="panda-wordmark">PandaUI <small>3.0.2 · test</small></p><h1 id="accessTitle">Načítání…</h1><p id="accessHelp">Připravuji původní aplikaci.</p><form id="accessForm" hidden><label>PIN<input id="accessPin" type="password" inputmode="numeric" minlength="4" maxlength="8" autocomplete="off" required></label><label id="accessRepeatLabel" hidden>Zopakuj PIN<input id="accessRepeat" type="password" inputmode="numeric" maxlength="8" autocomplete="off"></label><p id="accessError"></p><button id="accessSubmit">Odemknout</button></form></div></section><div id="privateApp" hidden><div id="app" class="max-w-md mx-auto min-h-screen flex flex-col relative" v-cloak>
 
     <header class="glass-nav sticky top-0 z-50" style="padding-top: max(env(safe-area-inset-top), 10px);">
         <div class="px-4 py-3 flex justify-between items-center h-12 relative">
             <div class="flex gap-2 items-center">
                 <div class="text-[10px] font-bold text-[#34C759] bg-[#34C759]/10 dark:bg-[#34C759]/20 px-2 py-1 rounded-md border border-[#34C759]/20 shadow-sm">
-                    v3.0.1
+                    v3.0.2
                 </div>
                 <div v-if="currentStreak > 0" class="text-[11px] font-bold text-white bg-orange-500 px-2 py-1 rounded-md shadow-md flex items-center gap-1 animate-pulse">
                     <i class="fas fa-fire"></i> {{ currentStreak }}
@@ -102,8 +102,8 @@
                 </div>
             </div>
 
-            <div class="bg-ios-card p-4 shadow-sm" v-if="recentLogs.length > 0">
-                <h3 class="text-[13px] font-bold text-gray-400 uppercase mb-3">Poslední dávky</h3>
+            <div class="bg-ios-card p-4 shadow-sm">
+                <div class="flex justify-between items-center gap-2 mb-3"><h3 class="text-[13px] font-bold text-gray-400 uppercase">Poslední dávky</h3><button @click="openHistory" class="text-[#007AFF] text-[13px] font-bold bg-blue-50 dark:bg-blue-900/20 rounded-lg px-3 py-2"><i class="far fa-calendar-alt mr-1"></i>Kalendář</button></div><p v-if="!recentLogs.length" class="text-sm text-gray-400 py-2">Zatím tu nejsou žádné záznamy.</p>
                 <div class="space-y-3">
                     <div v-for="log in recentLogs" :key="log.id" class="flex justify-between items-center border-b border-gray-50 dark:border-gray-800/50 pb-3 last:border-0">
                         <div>
@@ -299,6 +299,7 @@
                 </div>
             </div>
 
+            <div><h3 class="text-[12px] font-bold text-gray-400 uppercase mb-2 ml-2">Pauza a historie</h3><div class="bg-ios-card p-4 shadow-sm flex flex-col gap-3"><button @click="openHistory" class="w-full text-[#007AFF] font-bold py-2 text-sm">Kalendář záznamů</button><button @click="setTab('taper')" class="w-full text-purple-600 font-bold py-2 text-sm">Moje pauza</button></div></div>
             <div>
                 <h3 class="text-[12px] font-bold text-gray-400 uppercase mb-2 ml-2">Export a Správa dat</h3>
                 <div class="bg-ios-card p-4 space-y-3 shadow-sm">
@@ -308,7 +309,7 @@
                     <button @click="restoreData" class="w-full bg-gray-200 dark:bg-gray-800 text-[#007AFF] font-bold py-3 rounded-xl">Vrátit stav před obnovou</button><div class="border-t border-gray-100 dark:border-gray-800 pt-3"><button @click="factoryReset" class="w-full bg-red-500/10 text-red-500 font-bold py-3 rounded-xl active:scale-95"><i class="fas fa-skull mr-2"></i> SMAZAT VŠECHNA DATA</button></div>
                 </div>
             </div>
-            <div class="text-center text-[11px] text-gray-400 pt-4"><img src="icon.svg" width="36" height="36" class="mx-auto mb-2" alt=""><b>PandaUI</b><br>Verze 3.0.1 · původní aplikace · test</div>
+            <div class="text-center text-[11px] text-gray-400 pt-4"><img src="icon.svg" width="36" height="36" class="mx-auto mb-2" alt=""><b>PandaUI</b><br>Verze 3.0.2 · původní aplikace · test</div>
         </div>
     </main>
 
@@ -399,6 +400,34 @@
         <p class="text-xs text-gray-500 mb-4">Přenese záznamy, druhy, nákupy i původní nastavení. Nezobrazené údaje se zachovají v úplném exportu.</p>
         <p v-if="importError" class="text-sm text-red-500 mb-3">{{ importError }}</p>
         <div class="flex gap-3"><button @click="importPreview=null" class="flex-1 bg-gray-200 dark:bg-gray-800 dark:text-white py-3 rounded-xl font-bold">Zrušit</button><button @click="applyImport" class="flex-1 bg-[#34C759] text-white py-3 rounded-xl font-bold">Přenést</button></div>
+      </div>
+    </div>
+
+    <div v-if="historyOpen" @keydown.esc="historyOpen=false" @click.self="historyOpen=false" class="fixed inset-0 z-[110] bg-black/60 flex items-center justify-center p-4 backdrop-blur-sm">
+      <div role="dialog" aria-modal="true" aria-labelledby="historyTitle" class="bg-white dark:bg-[#1C1C1E] rounded-[24px] p-5 w-full max-w-sm shadow-2xl max-h-[88vh] overflow-y-auto">
+        <div class="flex justify-between items-center mb-4"><h3 id="historyTitle" class="font-bold text-lg dark:text-white">Historie záznamů</h3><button ref="historyClose" @click="historyOpen=false" class="text-gray-400 text-2xl px-2" aria-label="Zavřít historii">×</button></div>
+        <div class="flex justify-between items-center gap-2 mb-4">
+          <button @click="changeHistoryMonth(-1)" class="bg-gray-100 dark:bg-gray-800 text-[#007AFF] rounded-lg p-2.5" aria-label="Předchozí měsíc"><i class="fas fa-chevron-left"></i></button>
+          <input type="month" v-model="historyMonth" @change="historyDay=null" class="bg-gray-100 dark:bg-gray-800 text-[#007AFF] font-bold rounded-lg px-2 py-2 text-sm min-w-0 w-44 text-center" aria-label="Měsíc historie">
+          <button @click="changeHistoryMonth(1)" class="bg-gray-100 dark:bg-gray-800 text-[#007AFF] rounded-lg p-2.5" aria-label="Další měsíc"><i class="fas fa-chevron-right"></i></button>
+        </div>
+        <div class="grid grid-cols-7 gap-1 mb-2 text-center text-[11px] font-bold text-gray-400"><span v-for="d in ['Po','Út','St','Čt','Pá','So','Ne']" :key="d">{{ d }}</span></div>
+        <div class="grid grid-cols-7 gap-1.5">
+          <template v-for="day in historyCalendarDays" :key="day.key">
+            <div v-if="day.empty"></div>
+            <button v-else @click="historyDay=day.key" :aria-label="day.key+', '+day.count+' záznamů, '+day.grams.toFixed(1)+' gramů'" :aria-pressed="historyDay===day.key" class="rounded-lg py-2 min-h-[49px] text-center border transition-colors" :class="historyDay===day.key?'bg-[#007AFF] text-white border-[#007AFF]':day.count?'bg-[#34C759]/10 text-[#34C759] border-[#34C759]/20':'bg-gray-100 dark:bg-gray-800 text-gray-500 border-transparent'">
+              <span class="block text-xs font-bold">{{ day.day }}</span><span class="block text-[9px] mt-0.5">{{ day.count ? day.grams.toFixed(1)+' g' : '—' }}</span>
+            </button>
+          </template>
+        </div>
+        <p class="text-[11px] text-gray-400 mt-3 mb-4">Klepni na den. Zeleně jsou dny se záznamy, modře vybraný den.</p>
+        <div v-if="historyDay" class="border-t border-gray-100 dark:border-gray-800 pt-4">
+          <h4 class="font-bold text-sm dark:text-white mb-3">{{ historyDayLabel }}</h4>
+          <div class="grid grid-cols-3 gap-2 mb-4 text-center bg-gray-50 dark:bg-gray-800/50 p-3 rounded-xl"><div><b class="block text-sm text-[#34C759]">{{ historyDayGrams.toFixed(1) }} g</b><span class="text-[10px] text-gray-400">Celkem</span></div><div><b class="block text-sm text-[#007AFF]">{{ historyDayRecords.length }}</b><span class="text-[10px] text-gray-400">Záznamů</span></div><div><b class="block text-sm text-red-500">{{ historyDayCost.toFixed(2) }} Kč</b><span class="text-[10px] text-gray-400">Náklady</span></div></div>
+          <div v-if="!historyDayRecords.length" class="text-sm text-gray-400 text-center py-4">V tento den nejsou zapsané dávky.</div>
+          <div v-for="log in historyDayRecords" :key="log.id" class="flex justify-between gap-3 items-center py-3 border-b border-gray-100 dark:border-gray-800 last:border-0"><div><p class="text-[13px] font-bold dark:text-white">{{ getLogName(log) }}</p><p class="text-[11px] text-gray-400 mt-0.5">{{ new Date(log.timestamp).toLocaleTimeString('cs-CZ',{hour:'2-digit',minute:'2-digit'}) }}<span v-if="log.stomachEmpty!==undefined"> · {{ log.stomachEmpty?'Nalačno':'Po jídle' }}</span></p><p v-if="log.note" class="text-[11px] text-gray-400 mt-1">{{ log.note }}</p></div><div class="text-right shrink-0"><b class="text-sm text-[#34C759]">{{ log.amount.toFixed(1) }} g</b><p class="text-[11px] text-gray-400">{{ getLogCost(log) }} Kč</p></div></div>
+        </div>
+        <button @click="historyOpen=false" class="w-full bg-gray-200 dark:bg-gray-800 text-[#007AFF] font-bold py-3 rounded-xl mt-4">Zavřít</button>
       </div>
     </div>
 

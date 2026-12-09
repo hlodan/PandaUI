@@ -6,10 +6,10 @@
 .fa-bolt:before{content:"\f0e7"}
 .fa-hamburger:before{content:"\f805"}
 .fa-check-circle:before{content:"\f058"}
+.fa-calendar-alt:before{content:"\f073"}
 .fa-clock:before{content:"\f017"}
 .fa-edit:before{content:"\f044"}
 .fa-trash-alt:before{content:"\f2ed"}
-.fa-calendar-alt:before{content:"\f073"}
 .fa-shopping-cart:before{content:"\f07a"}
 .fa-file-csv:before{content:"\f6dd"}
 .fa-download:before{content:"\f019"}
@@ -18,3 +18,5 @@
 .fa-stairs:before{content:"\e289"}
 .fa-chart-pie:before{content:"\f200"}
 .fa-cog:before{content:"\f013"}
+.fa-chevron-left:before{content:"\f053"}
+.fa-chevron-right:before{content:"\f054"}
